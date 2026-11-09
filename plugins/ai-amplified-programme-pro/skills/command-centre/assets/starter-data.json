@@ -1,0 +1,8 @@
+{
+  "_comment": "Operational data for the command centre — only the things that have no other home. Claude edits this when you ask ('add a task', 'mark X done', 'add a pipeline stage'). SINGLE SOURCE OF TRUTH: data captured by a skill is NOT stored here — the Relationships tab reads from context/my-stakeholders.md, the Ideal-customer (ICP) panel reads from context/business-context.md, and the Workflows and Connected-sources tabs are generated from your installed skills and context files. FIELD GUIDE — tasks: title, detail, owner, due, priority (high|med|low), status (todo|doing|done), objective (optional: an objective's exact title). objectives: title, pillar, owner, note, progress (0-100), status (done|in-progress|at-risk|planned). risks: title, detail, severity (high|med|low), status (open|mitigating|closed), objective (optional), actions:[{text,done}], comments:[{text,date}]. pipeline: { note, stages:[{label, value, pct 0-100}] }.",
+  "meta": { "owner": "", "updated": "" },
+  "tasks": [],
+  "objectives": [],
+  "risks": [],
+  "pipeline": { "note": "", "stages": [] }
+}

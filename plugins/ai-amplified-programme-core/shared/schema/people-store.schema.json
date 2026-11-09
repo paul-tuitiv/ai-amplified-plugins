@@ -1,0 +1,301 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tuitiv.ai/schemas/ai-amplified/people-store-v1.json",
+  "title": "AI Amplified Programme people store, version 1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "updated",
+    "people"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "updated": {
+      "$ref": "#/definitions/datetime"
+    },
+    "last_radar": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/datetime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/category"
+      }
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/person"
+      }
+    }
+  },
+  "definitions": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}"
+    },
+    "nullableDate": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "category": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "side"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,30}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "side": {
+          "enum": [
+            "work",
+            "personal"
+          ]
+        },
+        "cadence_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "capture": {
+          "type": "string"
+        }
+      }
+    },
+    "person": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "side",
+        "starred",
+        "created_at"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^p\\d{3,}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name. Clients and confidential people by code only."
+        },
+        "code_name": {
+          "type": "boolean"
+        },
+        "org": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "side": {
+          "enum": [
+            "work",
+            "personal"
+          ]
+        },
+        "starred": {
+          "type": "boolean",
+          "description": "Starred people have a card and notes file; others are radar only."
+        },
+        "status": {
+          "enum": [
+            "active",
+            "archived"
+          ]
+        },
+        "cadence_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "birthday": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(\\d{4}-)?\\d{2}-\\d{2}$"
+        },
+        "key_dates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "date"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "last_contact": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "date"
+              ],
+              "properties": {
+                "date": {
+                  "$ref": "#/definitions/date"
+                },
+                "source": {
+                  "enum": [
+                    "email",
+                    "calendar",
+                    "debrief",
+                    "transcript",
+                    "manual"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "first_contact": {
+          "$ref": "#/definitions/nullableDate"
+        },
+        "radar": {
+          "type": "object",
+          "properties": {
+            "threads_90d": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "threads_12m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "who_starts": {
+              "enum": [
+                "me",
+                "them",
+                "both",
+                null
+              ]
+            },
+            "last_email": {
+              "$ref": "#/definitions/nullableDate"
+            }
+          }
+        },
+        "email_domain": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "next": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "One line: the next thing worth raising with them."
+        },
+        "style": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How to work with them, one or two lines (do and avoid)."
+        },
+        "hot": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What they care about most right now."
+        },
+        "gift_ideas": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "people_of_theirs": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Partner, children, pets, by first name."
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes_file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Relative path of their notes file, e.g. notes/p001.md"
+        },
+        "created_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/datetime"
+        }
+      }
+    }
+  }
+}

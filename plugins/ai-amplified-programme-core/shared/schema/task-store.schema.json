@@ -1,0 +1,289 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tuitiv.ai/schemas/ai-amplified/task-store-v1.json",
+  "title": "AI Amplified Programme task store (Hyper Task), version 1 with the 1.1 additions",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "updated",
+    "tasks"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "updated": {
+      "$ref": "#/definitions/datetime"
+    },
+    "last_sweep": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/datetime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/task"
+      }
+    },
+    "drafts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/draft"
+      }
+    }
+  },
+  "definitions": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}"
+    },
+    "nullableDate": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "changedBy": {
+      "enum": [
+        "dashboard",
+        "user",
+        "assistant"
+      ]
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "status",
+        "priority",
+        "area",
+        "source",
+        "created_at"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^t\\d{3,}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "in_progress",
+            "waiting",
+            "done",
+            "dismissed"
+          ]
+        },
+        "waiting_on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "priority": {
+          "enum": [
+            "urgent",
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "priority_set_by": {
+          "enum": [
+            "user",
+            "assistant"
+          ]
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1
+        },
+        "area_guessed": {
+          "type": "boolean"
+        },
+        "injection_suspected": {
+          "type": "boolean"
+        },
+        "seen_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "work_on": {
+          "$ref": "#/definitions/nullableDate"
+        },
+        "due": {
+          "$ref": "#/definitions/nullableDate"
+        },
+        "due_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "top3": {
+          "enum": [
+            1,
+            2,
+            3,
+            null
+          ]
+        },
+        "minutes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "source": {
+          "enum": [
+            "email",
+            "calendar",
+            "manual",
+            "checkin",
+            "import"
+          ]
+        },
+        "link": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "status_changed_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "status_changed_by": {
+          "$ref": "#/definitions/changedBy"
+        },
+        "side": {
+          "enum": [
+            "work",
+            "personal"
+          ],
+          "description": "1.1: work or personal. When absent, the side of the task's area applies (config areas[].side), else work."
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^p\\d{3,}$"
+          },
+          "description": "1.1: ids of people in people.json this task is about (a follow-up)."
+        },
+        "objective_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "1.1: the stable id of the objective this task moves (my-objectives.md block)."
+        },
+        "who": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "1.1: a short name the task is for, e.g. a child's name (Life tab chip)."
+        },
+        "owner": {
+          "enum": [
+            "me",
+            "them"
+          ],
+          "description": "1.1: for people follow-ups: who owes it. 'them' tasks are usually status waiting."
+        }
+      }
+    },
+    "draft": {
+      "type": "object",
+      "required": [
+        "id",
+        "to",
+        "subject",
+        "status"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^d\\d{3,}$"
+        },
+        "to": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "area": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "link": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "waiting",
+            "sent",
+            "dismissed"
+          ]
+        },
+        "created_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "status_changed_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "status_changed_by": {
+          "$ref": "#/definitions/changedBy"
+        }
+      }
+    }
+  }
+}

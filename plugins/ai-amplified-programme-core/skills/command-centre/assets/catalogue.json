@@ -1,0 +1,335 @@
+{
+  "_comment": "Curated detail for the command centre's Programme Map. Keyed by plugin skill id (the skill folder name). The builder auto-discovers every skill folder in the plugin; entries here add the nice grouping, blurb and relationships. Any skill NOT listed here still appears automatically, using its own SKILL.md name + description with a sensible default section. Entries with \"roadmap\": true are planned skills that do not exist yet but should still show on the map. Skills carrying \"edition\": \"pro\" ship only in the Pro edition of the plugin; when such a skill is absent from the installed skills/ folder the map shows it dimmed with a 'Pro version' stamp (status 'pro'). Skills without an edition key are Core.",
+  "skills": {
+    "setup": {
+      "section": "base",
+      "name": "Setup",
+      "desc": "Initialise the AI Amplified Programme workspace — folder structure, CLAUDE.md instructions. Safe to re-run.",
+      "outputs": "Folder structure + CLAUDE.md",
+      "triggers": "\"set up my workspace\", \"initialise the programme\"",
+      "reads": []
+    },
+    "chief-of-staff": {
+      "section": "base",
+      "name": "Chief of Staff",
+      "desc": "The programme's judgment layer. Reads every context file, the command centre and its own journal, runs the Five-C Diagnostic (Coherence, Currency, Coverage, Concentration, Contradiction), then answers your question and reports the two or three things you didn't ask. Say \"COS,\" before any question.",
+      "outputs": "CoS Brief → outputs/CoS/",
+      "triggers": "\"COS, …\", \"chief of staff view\", \"stress test this\", \"what would my chief of staff say\"",
+      "reads": [
+        "business-context",
+        "my-role",
+        "my-objectives",
+        "my-stakeholders",
+        "competitive-context",
+        "my-voice"
+      ],
+      "edition": "pro"
+    },
+    "hyper-task": {
+      "section": "base",
+      "name": "Hyper Task",
+      "desc": "Your tasks, live: add, move, pin, tick and dismiss by asking, or on the rail and the Command Centre. Follow-ups with people, keystone habits, \"what's on today\" and \"what am I waiting on\".",
+      "outputs": "hyper-task/tasks.json, habits.json",
+      "triggers": "\"add a task\", \"mark X done\", \"what's on today\", \"what am I waiting on\"",
+      "reads": [
+        "my-objectives"
+      ],
+      "edition": "pro"
+    },
+    "hyper-task-setup": {
+      "section": "base",
+      "name": "Hyper Task setup",
+      "desc": "Install or update the desktop rail and the live Command Centre window on a Mac or Windows PC, plus the email and calendar sweeps and the morning briefing.",
+      "outputs": "AI-Amplified-Programme/hyper-task/",
+      "triggers": "\"set up Hyper Task\", \"update Hyper Task\"",
+      "reads": [
+        "brand-context",
+        "business-context",
+        "my-voice",
+        "my-stakeholders",
+        "my-objectives"
+      ],
+      "edition": "pro"
+    },
+    "people-context": {
+      "section": "capture",
+      "name": "People Context",
+      "desc": "The people you stay close to, work and personal: a radar from your sent mail, starred cards, prep before you meet, debriefs after, follow-ups as tasks, birthdays and a weekend update.",
+      "produces": "people/people.json",
+      "outputs": "People tab",
+      "triggers": "\"set up people context\", \"prep me for\", \"debrief on\", \"star\", \"what do I owe people\"",
+      "edition": "pro"
+    },
+    "advisory-council": {
+      "section": "base",
+      "name": "Advisory Council",
+      "desc": "Five standing voices — Contrarian, Money, Operator, Customer, Realist — plus a specialist off the bench, argue your plan out between themselves and come back with two or three sharp, attributed objections. No setup needed.",
+      "outputs": "In-conversation; optional note → outputs/Council/",
+      "triggers": "\"convene the council\", \"advisory council\", \"poke holes in this\"",
+      "reads": [
+        "business-context",
+        "my-objectives",
+        "my-constraint",
+        "my-stakeholders",
+        "competitive-context"
+      ],
+      "edition": "pro"
+    },
+    "brainstorm": {
+      "section": "base",
+      "name": "Brainstorm",
+      "desc": "Structured diverge-then-converge ideation that prevents generic AI brainstorming. 15–25 ideas across four vantage points, then pressure-tested to a shortlist.",
+      "outputs": "HTML dashboard → outputs/",
+      "triggers": "\"brainstorm\", \"help me think through\", \"give me options\"",
+      "reads": [
+        "my-voice",
+        "business-context",
+        "my-objectives"
+      ]
+    },
+    "consulting-report": {
+      "section": "base",
+      "name": "Consultant",
+      "desc": "McKinsey-style consulting deck — pyramid-principle, hypothesis-led, MECE findings, 'so what' headlines — answering one specific business question.",
+      "outputs": "Branded PowerPoint → strategy/",
+      "triggers": "\"strategic review\", \"consulting deck\", \"board review\"",
+      "reads": [
+        "business-context",
+        "competitive-context",
+        "my-objectives",
+        "brand-context"
+      ],
+      "edition": "pro"
+    },
+    "frontend-slides": {
+      "section": "base",
+      "name": "Frontend Slides",
+      "desc": "Animation-rich, single-file HTML presentations. Loads brand-context and my-voice so the deck looks and sounds like you.",
+      "outputs": "Single-file HTML deck → outputs/",
+      "triggers": "\"HTML presentation\", \"browser slides\", \"animated slides\"",
+      "reads": [
+        "brand-context",
+        "my-voice"
+      ]
+    },
+    "board-pack": {
+      "section": "base",
+      "name": "Board Pack",
+      "desc": "Professional board packs as HTML or PowerPoint. Adapts tone per board member from your stakeholder map; reuses prior pack structure and parses uploaded financials.",
+      "outputs": "Board pack (HTML / PPTX) → outputs/",
+      "triggers": "\"board pack\", \"board papers\", \"prepare for the board\"",
+      "reads": [
+        "business-context",
+        "my-objectives",
+        "my-stakeholders",
+        "brand-context"
+      ],
+      "edition": "pro"
+    },
+    "difficult-conversation-prep": {
+      "section": "base",
+      "name": "Tough Conversations",
+      "desc": "Prep for high-stakes conversations using RAFT, tactical empathy and Nonviolent Communication. Drafts opening lines and one clean request.",
+      "outputs": "Prep doc → outputs/",
+      "triggers": "\"difficult conversation\", \"I need to tell…\", \"deliver bad news\"",
+      "reads": [
+        "my-voice",
+        "my-role",
+        "my-stakeholders"
+      ]
+    },
+    "security-audit": {
+      "section": "base",
+      "name": "Security Audit",
+      "desc": "Plain-language audit of your Claude setup — integrations, plugins, scheduled tasks, file access, and what Claude remembers across sessions.",
+      "outputs": "Findings walkthrough in chat",
+      "triggers": "\"security\", \"what can Claude access\", \"is my setup safe\"",
+      "reads": [],
+      "edition": "pro"
+    },
+    "communication": {
+      "section": "base",
+      "name": "Communication",
+      "roadmap": true,
+      "desc": "Draft emails, LinkedIn posts, messages and memos in your voice. Adapts tone to audience and channel.",
+      "outputs": "Documents and messages → outputs/",
+      "triggers": "\"draft an email\", \"write a post\"",
+      "reads": [
+        "my-voice",
+        "my-stakeholders",
+        "brand-context"
+      ]
+    },
+    "voice-capture": {
+      "section": "capture",
+      "name": "voice-capture",
+      "desc": "Capture your communication voice — writing style, speaking patterns, decision-framing habits.",
+      "outputs": "context/my-voice.md",
+      "triggers": "\"capture my voice\", \"make it sound like me\"",
+      "produces": "my-voice"
+    },
+    "role-capture": {
+      "section": "capture",
+      "name": "role-capture",
+      "desc": "Capture a structured profile of your role — what it entails, what success is measured against, the teams you look after.",
+      "outputs": "context/my-role.md",
+      "triggers": "\"capture my role\", \"my responsibilities\"",
+      "produces": "my-role"
+    },
+    "business-capture": {
+      "section": "capture",
+      "name": "business-capture",
+      "desc": "Capture a snapshot of your business — overview, model, team shape, revenue context, constraints.",
+      "outputs": "context/business-context.md",
+      "triggers": "\"capture my business\", \"company profile\"",
+      "produces": "business-context"
+    },
+    "brand-capture": {
+      "section": "capture",
+      "name": "brand-capture",
+      "desc": "Capture your visual brand — colour palette, typography, design elements, UI patterns, brand rules.",
+      "outputs": "context/brand-context.md",
+      "triggers": "\"capture my brand\", \"brand style guide\"",
+      "produces": "brand-context"
+    },
+    "objectives-capture": {
+      "section": "capture",
+      "name": "objectives-capture",
+      "desc": "Capture and visualise your objectives for the year. Produces a three-view roadmap dashboard.",
+      "outputs": "context/my-objectives.md + dashboard",
+      "triggers": "\"capture my objectives\", \"build my roadmap\"",
+      "produces": "my-objectives"
+    },
+    "stakeholder-map-capture": {
+      "section": "capture",
+      "name": "stakeholder-map-capture",
+      "desc": "Capture your stakeholder map — focus areas, comms preferences, hot buttons, relationship state. Pairs with my-voice for audience-aware drafting.",
+      "outputs": "context/my-stakeholders.md",
+      "triggers": "\"stakeholder map\", \"profile my boss\"",
+      "produces": "my-stakeholders",
+      "edition": "pro"
+    },
+    "competitive-capture": {
+      "section": "capture",
+      "name": "competitive-capture",
+      "desc": "Research-first capture of the competitive landscape (web + UK Companies House). Recommends a top five, scores and ranks them, caps the list at five with always-ask drop-off, and feeds a live Competitors tab.",
+      "outputs": "context/competitive-context.md + Competitors tab",
+      "triggers": "\"capture my competitors\", \"competitor landscape\", \"who are we up against\"",
+      "produces": "competitive-context",
+      "edition": "pro"
+    },
+    "life-capture": {
+      "section": "capture",
+      "name": "life-capture",
+      "roadmap": true,
+      "desc": "Capture personal context — energy patterns, commitments outside work, values, boundaries.",
+      "outputs": "context/my-life.md",
+      "triggers": "\"capture my life\", \"my boundaries\"",
+      "produces": "my-life"
+    }
+  },
+  "contexts": [
+    {
+      "id": "my-voice",
+      "name": "my-voice",
+      "filename": "my-voice.md",
+      "frequency": "6 months",
+      "createdBy": "voice-capture",
+      "desc": "Your communication style — applied automatically to all written outputs so they sound like you.",
+      "usedBy": [
+        "brainstorm",
+        "communication",
+        "frontend-slides",
+        "difficult-conversation-prep",
+        "board-pack"
+      ]
+    },
+    {
+      "id": "brand-context",
+      "name": "brand-context",
+      "filename": "brand-context.md",
+      "frequency": "6 months",
+      "createdBy": "brand-capture",
+      "desc": "Visual brand snapshot — colour palette, typography, design elements, brand rules.",
+      "usedBy": [
+        "consulting-report",
+        "frontend-slides",
+        "communication",
+        "board-pack"
+      ]
+    },
+    {
+      "id": "my-stakeholders",
+      "name": "my-stakeholders",
+      "filename": "my-stakeholders.md",
+      "frequency": "6 months",
+      "createdBy": "stakeholder-map-capture",
+      "desc": "Your stakeholder map — focus areas, comms preferences, hot buttons, relationship state.",
+      "usedBy": [
+        "difficult-conversation-prep",
+        "communication",
+        "board-pack"
+      ]
+    },
+    {
+      "id": "my-role",
+      "name": "my-role",
+      "filename": "my-role.md",
+      "frequency": "6 months",
+      "createdBy": "role-capture",
+      "desc": "Structured profile of your role — responsibilities, success measures, teams, reporting lines.",
+      "usedBy": [
+        "board-pack",
+        "difficult-conversation-prep"
+      ]
+    },
+    {
+      "id": "business-context",
+      "name": "business-context",
+      "filename": "business-context.md",
+      "frequency": "6 months",
+      "createdBy": "business-capture",
+      "desc": "Snapshot of your business — model, team shape, revenue context, constraints.",
+      "usedBy": [
+        "brainstorm",
+        "consulting-report",
+        "board-pack"
+      ]
+    },
+    {
+      "id": "my-objectives",
+      "name": "my-objectives",
+      "filename": "my-objectives.md",
+      "frequency": "Quarterly",
+      "createdBy": "objectives-capture",
+      "desc": "Key objectives for the year — priorities, milestones, timelines, dependencies.",
+      "usedBy": [
+        "brainstorm",
+        "consulting-report",
+        "board-pack"
+      ]
+    },
+    {
+      "id": "competitive-context",
+      "name": "competitive-context",
+      "filename": "competitive-context.md",
+      "frequency": "Quarterly",
+      "createdBy": "competitive-capture",
+      "desc": "Competitive landscape — top five competitors ranked, positioning, threats, opportunities. Capped at five, refreshed quarterly.",
+      "usedBy": [
+        "consulting-report",
+        "board-pack"
+      ]
+    },
+    {
+      "id": "my-life",
+      "name": "my-life",
+      "filename": "my-life.md",
+      "frequency": "As needed",
+      "createdBy": "life-capture",
+      "roadmap": true,
+      "desc": "Personal context — energy patterns, commitments, values, boundaries.",
+      "usedBy": []
+    }
+  ]
+}

@@ -1,0 +1,379 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+/* Hyper Task rail, 0.12: frosted glass in light and dark, matching the Command Centre.
+   With the app's native macOS blur underneath (html.native-glass) the fills are lighter. */
+:root{--text:#0B132B;--muted:rgba(11,19,43,.62);--faint:rgba(11,19,43,.34);--hair:rgba(11,19,43,.09);
+  --rail-g:rgba(250,251,253,.90);--pane-g:rgba(250,251,253,.94);--stroke:rgba(255,255,255,.8);
+  --sheen:linear-gradient(160deg,rgba(255,255,255,.6),rgba(255,255,255,0) 45%);
+  --hover:rgba(11,19,43,.06);--lens:#fff;--chip:rgba(11,19,43,.05);
+  --badge:#0B132B;--badge-fg:#fff;--ring:rgba(245,246,250,1);--btn-p:#0B132B;--btn-p-fg:#fff;
+  --coral-bg:rgba(255,94,122,.13);--warm:#E8670F;
+  --shadow:0 1px 0 rgba(255,255,255,.9) inset,0 22px 46px -20px rgba(11,19,43,.32),0 3px 10px rgba(11,19,43,.08);color-scheme:light;
+  --urg:#E0452C;--amb:#C99434;--acc:#0B132B}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--text:#F1F3F6;--muted:rgba(241,243,246,.66);--faint:rgba(241,243,246,.34);--hair:rgba(255,255,255,.10);
+  --rail-g:rgba(24,30,54,.90);--pane-g:rgba(24,30,54,.94);--stroke:rgba(255,255,255,.12);
+  --sheen:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,0) 42%);
+  --hover:rgba(255,255,255,.08);--lens:rgba(255,255,255,.18);--chip:rgba(255,255,255,.08);
+  --badge:#F1F3F6;--badge-fg:#0B132B;--ring:rgba(28,34,60,1);--btn-p:#F1F3F6;--btn-p-fg:#0B132B;
+  --coral-bg:rgba(255,94,122,.16);--warm:#FFA154;
+  --shadow:0 1px 0 rgba(255,255,255,.08) inset,0 22px 46px -18px rgba(0,0,0,.7);color-scheme:dark;}}
+:root[data-theme=dark]{--text:#F1F3F6;--muted:rgba(241,243,246,.66);--faint:rgba(241,243,246,.34);--hair:rgba(255,255,255,.10);
+  --rail-g:rgba(24,30,54,.90);--pane-g:rgba(24,30,54,.94);--stroke:rgba(255,255,255,.12);
+  --sheen:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,0) 42%);
+  --hover:rgba(255,255,255,.08);--lens:rgba(255,255,255,.18);--chip:rgba(255,255,255,.08);
+  --badge:#F1F3F6;--badge-fg:#0B132B;--ring:rgba(28,34,60,1);--btn-p:#F1F3F6;--btn-p-fg:#0B132B;
+  --coral-bg:rgba(255,94,122,.16);--warm:#FFA154;
+  --shadow:0 1px 0 rgba(255,255,255,.08) inset,0 22px 46px -18px rgba(0,0,0,.7);color-scheme:dark;}
+html.native-glass{--rail-g:rgba(250,251,253,.42);--pane-g:rgba(250,251,253,.58)}
+@media (prefers-color-scheme:dark){html.native-glass:not([data-theme=light]){--rail-g:rgba(24,30,54,.38);--pane-g:rgba(24,30,54,.55)}}
+html.native-glass[data-theme=dark]{--rail-g:rgba(24,30,54,.38);--pane-g:rgba(24,30,54,.55)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;-webkit-user-select:none;user-select:none;
+  font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--text);cursor:default}
+.glass{background:var(--g);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--stroke);box-shadow:var(--shadow);position:relative}
+.glass:before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--sheen);pointer-events:none}
+#wrap{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:10px}
+/* rail */
+#rail{--g:var(--rail-g);width:60px;border-radius:26px;display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:7px}
+#rail>*{position:relative;z-index:1}
+.ri{width:42px;height:42px;border-radius:15px;display:grid;place-items:center;position:relative;color:var(--text);transition:background .2s,box-shadow .2s;cursor:pointer}
+.ri svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.82}
+.ri:hover{background:var(--hover)}
+.ri i{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;background:var(--badge);color:var(--badge-fg);font:700 9.5px/17px -apple-system,system-ui;
+  border-radius:9px;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--ring);display:none}
+.ri i.show{display:block}.ri i.u{background:var(--urg);color:#fff}
+.sep{width:28px;height:1px;background:var(--hair)}
+.ri.on{background:var(--lens);box-shadow:0 4px 14px -6px rgba(11,19,43,.35)}
+.ri.on svg{opacity:1}
+/* attention (fixed colours: red = new urgent, orange = important and not yet placed) */
+.ri.warn{background:linear-gradient(160deg,#F08A3A,#E0702A);color:#fff;box-shadow:0 6px 16px -6px rgba(224,112,42,.7)}
+.ri.alert{background:linear-gradient(160deg,#F2604A,#D93A22);color:#fff;animation:bounce 2.4s ease-in-out infinite,glow 1.2s ease-in-out infinite alternate}
+.ri.warn svg,.ri.alert svg{opacity:1}
+.ri.alert i,.ri.warn i{background:#fff;color:#C2361F}
+@keyframes bounce{0%,40%,100%{transform:translateY(0)}8%{transform:translateY(-6px)}16%{transform:translateY(0)}24%{transform:translateY(-3px)}32%{transform:translateY(0)}}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(224,69,44,0)}to{box-shadow:0 0 0 6px rgba(224,69,44,.28)}}
+.ri.top{margin-top:2px}
+/* Tuitiv mark: the same on every install */
+.ri.mark{background:#0B132B;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 4px 12px -5px rgba(11,19,43,.5)}.ri.mark:hover{background:#16204A}
+.ri.mark img{width:24px;height:24px;display:block}
+.ri.off{opacity:.32;cursor:default}.ri.off:hover{background:none}
+/* panel */
+#pane{--g:var(--pane-g);width:300px;max-height:min(600px,92vh);border-radius:26px;display:none;flex-direction:column;overflow:hidden}
+#wrap.open #pane{display:flex;animation:paneIn .3s cubic-bezier(.25,1,.4,1)}
+@keyframes paneIn{from{opacity:0;transform:translateX(10px) scale(.98)}to{opacity:1;transform:none}}
+#pane>*{position:relative;z-index:1}
+.h{display:flex;align-items:center;gap:8px;padding:16px 18px 12px;border-bottom:1px solid var(--hair)}
+.h b{font:700 16px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui;letter-spacing:-.01em}.h .m{margin-left:auto}
+.x{border:0;background:var(--chip);color:var(--muted);width:24px;height:24px;border-radius:50%;font-size:14px;line-height:1;cursor:pointer}
+#body{overflow-y:auto;flex:1;padding:4px 0 8px}
+.it{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;margin:0 6px;border-radius:14px;transition:background .15s}
+.it:hover{background:var(--hover)}
+/* dismiss: no longer matters, kept in the file and never counted as done. Shown on hover, like the dashboard. */
+.it>div:nth-child(2){flex:1;min-width:0}
+.dx{flex:none;width:20px;height:20px;margin:-1px -4px 0 0;border:0;border-radius:50%;background:none;color:var(--faint);font-size:14px;line-height:20px;text-align:center;cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}
+.it:hover .dx,.dx:focus-visible{opacity:1}.dx:hover{background:var(--chip);color:var(--text)}
+.it.gone{opacity:.45}.it.gone .t{text-decoration:line-through}
+.cb{width:17px;height:17px;border:1.6px solid var(--faint);border-radius:50%;flex:none;margin-top:1px;cursor:pointer;display:grid;place-items:center}
+.cb:hover{border-color:var(--text)}
+.it.done .cb{background:var(--text);border-color:var(--text)}
+.it.done .cb:after{content:"";width:6px;height:3px;border:2px solid var(--btn-p-fg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.it.done .t{text-decoration:line-through;color:var(--faint)}
+.t{font-weight:600;font-size:13px;cursor:pointer}
+.m{font-size:11.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pr{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.pr.urgent{background:var(--urg)}.pr.high{background:var(--warm)}.pr.medium{background:var(--amb)}.pr.low{background:var(--faint)}
+.sec{font:700 10.5px -apple-system,system-ui;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:12px 18px 4px}
+.empty{color:var(--faint);padding:6px 18px}
+.head{font:italic 400 15px/1.4 ui-serif,"New York",Georgia,serif;padding:12px 18px 4px}
+.ev{display:flex;gap:10px;padding:6px 12px;margin:0 6px;border-radius:12px}.ev .tm{width:46px;flex:none;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
+.ev.clash{background:var(--coral-bg)}.ev.clash .tm{color:var(--urg)}
+.money{display:flex;justify-content:space-between;padding:6px 18px}.money b{font-variant-numeric:tabular-nums}
+.ft{display:flex;gap:6px;padding:12px 14px;border-top:1px solid var(--hair)}
+.btn{font:600 12px -apple-system,system-ui;padding:7px 13px;border-radius:999px;border:1px solid var(--hair);background:var(--chip);color:var(--text);cursor:pointer}
+.btn.p{background:var(--btn-p);border-color:transparent;color:var(--btn-p-fg)}
+.ft .btn.p{flex:1}
+.btns{display:flex;gap:5px;margin-top:7px}
+/* put a task on the board: Today / This week / Later */
+.seg{display:inline-flex;margin-top:6px;padding:2px;border-radius:999px;background:var(--chip)}
+.seg button{font:600 10.5px -apple-system,system-ui;border:0;background:none;color:var(--muted);padding:3px 9px;border-radius:999px;cursor:pointer}
+.seg button:hover{color:var(--text);background:var(--hover)}
+.seg button.on{background:var(--btn-p);color:var(--btn-p-fg)}
+.it.need .seg{box-shadow:inset 0 0 0 1.5px #E0702A}
+.pp{display:flex;gap:10px;align-items:center;padding:8px 12px;margin:0 6px;border-radius:14px;cursor:pointer}
+.pp:hover{background:var(--hover)}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;background:var(--chip);flex:none}
+.st{margin-left:auto;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.st.risk{color:var(--urg);background:var(--coral-bg)}.st.watch{color:var(--warm);background:rgba(255,154,46,.16)}
+#undo{display:none;margin:8px 12px 2px;padding:8px 12px;border-radius:999px;background:var(--btn-p);color:var(--btn-p-fg);font-size:12px;align-items:center;gap:8px}
+#undo.show{display:flex}#undo span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#undo button{background:none;border:0;color:inherit;font-weight:700;cursor:pointer;font-size:12px;text-decoration:underline}
+/* bubble */
+#bubble{--g:var(--pane-g);position:absolute;right:72px;top:0;width:232px;border-radius:18px;padding:10px 13px;font:500 12.5px/1.4 -apple-system,system-ui;opacity:0;transform:translateX(8px);transition:.25s;pointer-events:none}
+#bubble.show{opacity:1;transform:none;pointer-events:auto}
+#bubble b{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--urg);margin-bottom:2px}
+#bubble>*{position:relative;z-index:1}
+#bubble a{display:inline-block;margin-top:7px;font-weight:700;font-size:12px;color:var(--text);cursor:pointer}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+<symbol id="work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12.5h18"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.5 8.3a2.4 2.4 0 0 0-4.3 1.5c0 1.3.6 2.5.6 3.7 0 1-.5 1.8-1.3 2.5h5.8M9 12.3h4.3"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5h4v5"/></symbol>
+<symbol id="ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6 5.2c2.6 2 3.8 4.3 3.8 6.8s-1.2 4.8-3.8 6.8M18 5.2c-2.6 2-3.8 4.3-3.8 6.8s1.2 4.8 3.8 6.8"/></symbol>
+<symbol id="drafts" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
+<symbol id="dash" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="family" viewBox="0 0 24 24"><circle cx="8.5" cy="6.5" r="2.5"/><circle cx="16.5" cy="9" r="2"/><path d="M4 20v-5.5a4.5 4.5 0 0 1 9 0V20M13.5 20v-3.5a3 3 0 0 1 6 0V20"/></symbol>
+<symbol id="travel" viewBox="0 0 24 24"><path d="M10.5 13.5 3 11l1.5-1.5 7.5 1L16.5 6a2 2 0 0 1 3 3L15 13.5l1 7.5-1.5 1.5-2.5-7.5-3.5 3.5V21l-1.5 1-1-3-3-1 1-1.5h2.5z"/></symbol>
+<symbol id="health" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+<symbol id="study" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></symbol>
+<symbol id="contacts" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="10" cy="10.5" r="2.3"/><path d="M6.5 16.5c.6-1.9 1.9-2.9 3.5-2.9s2.9 1 3.5 2.9M15.5 9.5h2.5M15.5 13h2.5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15M5 19l7-7"/></symbol>
+</defs></svg>
+
+<div id="wrap">
+  <div id="pane" class="glass"><div class="h"><b id="ptitle"></b><span class="m" id="pcount"></span><button class="x" id="close" title="Close">×</button></div>
+    <div id="undo"><span id="undotext"></span><button id="undobtn">Undo</button></div>
+    <div id="body"></div>
+    <div class="ft"><button class="btn p" id="fulldash">Open dashboard</button></div></div>
+  <div id="rail" class="glass">
+    <div class="ri top mark" id="brand" data-k="brand" title="Hyper Task by Tuitiv"><img alt="Tuitiv" src="data:image/png;base64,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"></div>
+    <div class="sep"></div>
+    <div class="ri" data-k="today" title="Today"><svg><use href="#sun"/></svg><i></i></div>
+    <div id="areas" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="ri off" id="people" data-k="people" title="People"><svg><use href="#contacts"/></svg><i></i></div>
+    <div class="sep"></div>
+    <div class="ri" data-k="drafts" title="Drafts waiting"><svg><use href="#drafts"/></svg><i></i></div>
+    <div class="ri" data-k="dash" title="Open the dashboard"><svg><use href="#dash"/></svg></div>
+  </div>
+  <div id="bubble" class="glass"><b>Needs you</b><span id="btext"></span><br><a id="bublink">Open in Hyper Task →</a></div>
+</div>
+
+<script>
+let NAMES={today:'Today',drafts:'Drafts waiting',people:'People'},ALIAS={},AREAS=[],cfgKey='';
+const DEFAULT_CFG={brand:{name:'Assistant',icon:'bulb'},areas:[{key:'work',label:'Work',icon:'work'},{key:'finance',label:'Finance',icon:'money'},{key:'home',label:'Home',icon:'home'}]};
+let PEOPLE={enabled:false,label:'People'};
+// red = urgent, amber = high. Urgency is judged by the sweep (importance + timing), not by dates alone.
+function level(t){return t.priority==='urgent'?'red':t.priority==='high'?'amber':''}
+// The rail's attention states:
+//  flashing red  an urgent task nobody has looked at yet (opening its panel marks it seen)
+//  orange        urgent or high tasks not yet placed on the board (Today / This week / Later)
+//  normal        everything important has a place
+const seenLocal={};
+const placed=t=>!!t.work_on||!!t.top3;
+const needs=t=>(t.priority==='urgent'||t.priority==='high')&&!placed(t);
+const unseen=t=>t.priority==='urgent'&&!t.seen_at&&!seenLocal[t.id];
+const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const BKT=[['today','Today',0],['week','This week',1],['later','Later',8]];       // same dates the dashboard board uses
+function bucket(t){if(!t.work_on)return'';const k=diff(t.work_on);return k<=0?'today':k<=6?'week':'later'}
+const canon=k=>ALIAS[k]||k;
+function applyConfig(c){c=c||DEFAULT_CFG;
+  // The People slot lights up when People Context has a people file (or the config switches it on).
+  PEOPLE=Object.assign({enabled:false,label:'People'},c.people||{});
+  if(peopleList().length)PEOPLE.enabled=true;
+  if(PEOPLE.label==='CRM')PEOPLE.label='People';
+  const pe=document.getElementById('people');pe.classList.toggle('off',!PEOPLE.enabled);pe.title=PEOPLE.enabled?PEOPLE.label:'People: say "set up people context" to Claude';
+  const key=JSON.stringify([c.brand,c.areas]);if(key===cfgKey)return;cfgKey=key;
+  // Customer colours (as on the dashboard). Red and amber stay fixed so urgent work always looks the same.
+  const br=c.brand||{},hex=/^#[0-9a-fA-F]{6}$/,rs=document.documentElement.style;
+  const areas=((c.areas&&c.areas.length)?c.areas:DEFAULT_CFG.areas).filter(a=>a.key!=='crm').slice(0,5);
+  [['--acc',br.accent],['--rail',br.rail],['--glyph',br.glyph]].forEach(([k,v])=>{if(hex.test(v||''))rs.setProperty(k,v)});
+  NAMES={today:'Today',drafts:'Drafts waiting',people:'People'};ALIAS={};AREAS=areas.map(a=>a.key);
+  areas.forEach(a=>{NAMES[a.key]=a.label||a.key;(a.aliases||[]).forEach(x=>ALIAS[x]=a.key)});
+  const box=document.getElementById('areas');
+  box.replaceChildren(...areas.map(a=>{const el=h('div',{class:'ri','data-k':a.key,title:a.label||a.key},svgIcon(a.icon||'star'),h('i'));
+    el.addEventListener('click',()=>toggle(a.key));return el}));
+  if(open&&!NAMES[open])open=null}
+function svgIcon(id){const ns='http://www.w3.org/2000/svg',sv=document.createElementNS(ns,'svg'),u=document.createElementNS(ns,'use');u.setAttribute('href','#'+id);sv.appendChild(u);return sv}
+const PRI={urgent:0,high:1,medium:2,low:3};
+let D={},open=null,st={state:'dozing',reason:''},pending={},closeT,bubT,holdUntil=0;
+const $=id=>document.getElementById(id);
+const post=m=>{try{if(window.__htBridge){__htBridge.post('rail',JSON.stringify(m));return true}webkit.messageHandlers.rail.postMessage(JSON.stringify(m));return true}catch(e){return false}};   // __htBridge: the Mac app (0.12.10); webkit: Windows shim
+function h(tag,a,...k){const e=document.createElement(tag);for(const x in a||{}){const v=a[x];if(v==null)continue;
+  if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else if(x==='class')e.className=v;else e.setAttribute(x,v)}
+  k.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(String(c)))});return e}
+const pad=n=>String(n).padStart(2,'0'),todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const diff=s=>{if(!s)return null;const[y,m,d]=s.slice(0,10).split('-').map(Number);const a=new Date(y,m-1,d),n=new Date();n.setHours(0,0,0,0);return Math.round((a-n)/864e5)};
+function nice(s){if(!s)return'';const k=diff(s);if(k===0)return'today';if(k===1)return'tomorrow';const[y,m,d]=s.slice(0,10).split('-').map(Number);
+  return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+const gbp=n=>n==null?'—':new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n);
+const rank=(a,b)=>(PRI[a.priority]??9)-(PRI[b.priority]??9)||(a.due||'9999').localeCompare(b.due||'9999');
+const tasks=()=>((D.tasks||{}).tasks||[]);
+const openT=()=>tasks().filter(t=>(t.status==='open'||t.status==='in_progress')&&!pending[t.id]);
+const drafts=()=>((D.tasks||{}).drafts||[]).filter(d=>(d.status||'waiting')==='waiting'&&!pending[d.id]);
+// People Context: starred people, how long since you spoke, follow-ups you owe
+const peopleList=()=>(((D.people||{}).people)||[]).filter(p=>p&&p.starred&&p.status!=='archived');
+function cadence(p){if(p.cadence_days)return p.cadence_days;const c=(((D.people||{}).categories)||[]).find(c=>c.key===p.category);return c&&c.cadence_days||null}
+function since(p){const d=(p.last_contact&&p.last_contact.date)||null;return d==null?null:-diff(d)}
+function due(p){const c=cadence(p),s=since(p);return c&&s!=null?s/c:0}
+const owed=p=>openT().filter(t=>(t.people||[]).includes(p.id)&&t.owner!=='them');
+function bday(p){const m=String(p.birthday||'').match(/(\d{2})-(\d{2})$/);if(!m)return null;const y=new Date().getFullYear();let k=diff(y+'-'+m[1]+'-'+m[2]);if(k<0)k=diff((y+1)+'-'+m[1]+'-'+m[2]);return k}
+const peopleNeed=()=>peopleList().filter(p=>due(p)>=1||owed(p).length||(bday(p)!=null&&bday(p)<=7));
+
+// ---------- badges ----------
+function badges(){
+  const o=openT();
+  document.querySelectorAll('.ri').forEach(el=>{const k=el.dataset.k,i=el.querySelector('i');if(!i)return;
+    let list=[];
+    if(k==='today')list=o.filter(needs);
+    else if(k==='drafts')list=drafts();
+    else if(k==='people'){const n=peopleNeed().length;i.textContent=n;i.className=n&&PEOPLE.enabled?'show':'';el.classList.toggle('on',open===k);return}
+    else list=o.filter(t=>canon(t.area)===k&&!placed(t));        // area icons count what still needs a place
+    const red=k!=='drafts'&&list.some(t=>needs(t)&&unseen(t));
+    const amber=!red&&k!=='drafts'&&list.some(needs);
+    const n=list.length;
+    i.textContent=n;i.className=(n?'show':'')+(red?' u':'');
+    el.classList.toggle('alert',red);el.classList.toggle('warn',amber);el.classList.toggle('on',open===k)})}
+
+// ---------- pane ----------
+function taskRow(t,showArea,noSeg){
+  const dd=diff(t.due),due=t.due?(dd<0?'Overdue · was due '+nice(t.due):'Due '+nice(t.due)):'';
+  const meta=[showArea?NAMES[canon(t.area)]:null,due,t.notes&&!due?t.notes:null].filter(Boolean).join(' · ');
+  const seg=noSeg?null:h('div',{class:'seg',title:'Put it on the board'},
+    BKT.map(([k,l,n])=>h('button',{onclick:()=>assign(t,addD(n),l)},l)));
+  return h('div',{class:'it'+(needs(t)?' need':'')},h('div',{class:'cb',title:'Mark done',onclick:e=>done(t,e.currentTarget.parentElement)}),
+    h('div',null,h('div',{class:'t',title:t.notes||'',onclick:()=>t.link&&post({t:'open',url:t.link})},h('span',{class:'pr '+({red:'urgent',amber:'medium'}[level(t)]||'low')}),t.title),meta?h('div',{class:'m'},meta):null,seg),
+    h('button',{class:'dx',title:'Dismiss: no longer matters (kept in the file, never counted as done)','aria-label':'Dismiss',onclick:e=>dismiss(t,e.currentTarget.parentElement)},'\u00d7'))}
+function assign(t,day,label){const prev=t.work_on||null;t.work_on=day;post({t:'patch',id:t.id,set:{work_on:day}});render();
+  showUndo('Moved to '+label+': '+t.title,()=>{t.work_on=prev;post({t:'patch',id:t.id,set:{work_on:prev}});render()})}
+function markSeen(list){list.filter(unseen).forEach(t=>{seenLocal[t.id]=1;post({t:'patch',id:t.id,set:{seen:true}})})}
+function schedule(){
+  const s=D.schedule||{},td=todayISO(),day=(s.days||[]).find(d=>d.date===td)||{events:[]};
+  const ev=(day.events||[]).map(e=>({title:e.title||e.summary,start:e.start,clash:e.clash}));
+  (s.not_on_calendar||[]).filter(x=>x.date===td).forEach(x=>ev.push({title:x.what+' (email)',start:x.time?td+'T'+x.time:null}));
+  ev.sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  return ev.length?ev.map(e=>h('div',{class:'ev'+(e.clash?' clash':'')},h('div',{class:'tm'},e.start&&e.start.length>10?e.start.slice(11,16):'All day'),
+    h('div',null,(e.clash?'Clash: ':'')+e.title))):[h('div',{class:'empty'},'Nothing scheduled.')]}
+function body(){
+  const b=[],o=openT().sort(rank);
+  if(open==='today'){
+    const br=D.briefing||{};if(br.headline&&br.date===todayISO())b.push(h('div',{class:'head'},br.headline));
+    // To place: important tasks with no place on the board yet. Once placed they leave this list.
+    const top=o.filter(needs).sort((x,y)=>(level(x)==='red'?0:1)-(level(y)==='red'?0:1)||rank(x,y));
+    if(top.length){b.push(h('div',{class:'sec'},'Put these on the board'));b.push(top.slice(0,8).map(t=>taskRow(t,true)))}
+    // On today's board: tick them off here
+    const tdy=o.filter(t=>t.top3||(t.work_on&&diff(t.work_on)<=0)).sort((x,y)=>(x.top3||9)-(y.top3||9)||rank(x,y));
+    b.push(h('div',{class:'sec'},"On today's board"));
+    b.push(tdy.length?tdy.slice(0,8).map(t=>taskRow(t,true,true)):h('div',{class:'empty'},top.length?'Nothing placed on today yet.':'Nothing for today. Enjoy the quiet.'));
+    markSeen(top);
+    b.push(h('div',{class:'sec'},'Today'),schedule());
+    return [b,top.length+' to place']}
+  if(open==='people'){
+    const ini=n=>String(n||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
+    const row=(p,why,cls)=>h('div',{class:'pp',onclick:()=>post({t:'dash',tab:'people'})},h('span',{class:'av'},ini(p.name)),
+      h('div',{style:'min-width:0'},h('div',{class:'t'},p.name),h('div',{class:'m'},why)),cls?h('span',{class:'st '+cls},cls==='risk'?'Going cold':'Due soon'):null);
+    const cold=peopleList().filter(p=>due(p)>=.75).sort((a,b)=>due(b)-due(a)).slice(0,5);
+    const ow=peopleList().filter(p=>owed(p).length).slice(0,5);
+    const bd=peopleList().filter(p=>bday(p)!=null&&bday(p)<=30).sort((a,b)=>bday(a)-bday(b)).slice(0,4);
+    b.push(h('div',{class:'sec'},'Due a catch-up'));
+    b.push(cold.length?cold.map(p=>row(p,since(p)+' days · usually every '+cadence(p),due(p)>=1?'risk':'watch')):h('div',{class:'empty'},'Everyone is in rhythm.'));
+    if(ow.length){b.push(h('div',{class:'sec'},'You said you would'));b.push(ow.map(p=>row(p,owed(p).map(t=>t.title).join('; '))))}
+    if(bd.length){b.push(h('div',{class:'sec'},'Birthdays'));b.push(bd.map(p=>row(p,bday(p)===0?'today':'in '+bday(p)+' days')))}
+    return [b,peopleNeed().length+' need you']}
+  if(open==='drafts'){
+    const ds=drafts();
+    b.push(ds.length?ds.map(d=>h('div',{class:'it'},h('div',{style:'width:100%'},
+      h('div',{class:'t',onclick:()=>d.link&&post({t:'open',url:d.link})},d.subject||'(no subject)'),h('div',{class:'m'},'To '+(d.to||'')),
+      h('div',{class:'btns'},h('button',{class:'btn',onclick:()=>{post({t:'copy',text:d.body||''});say('Copied.',1500)}},'Copy'),
+        h('button',{class:'btn p',onclick:()=>setDraft(d,'sent')},'I sent it'),h('button',{class:'btn',onclick:()=>setDraft(d,'dismissed')},'Dismiss'))))):
+      h('div',{class:'empty'},'No drafts waiting.'));
+    return [b,ds.length+' waiting']}
+  // Only tasks without a place on the board; choosing Today / This week / Later moves a task to the board
+  const all=o.filter(t=>canon(t.area)===open),a=all.filter(t=>!placed(t)).sort((x,y)=>(needs(x)?0:1)-(needs(y)?0:1)||rank(x,y));
+  b.push(a.length?a.map(t=>taskRow(t,false)):h('div',{class:'empty'},'Everything here has a place on the board.'));
+  const onb=all.length-a.length;
+  if(onb)b.push(h('div',{class:'m',style:'padding:6px 14px;cursor:pointer',onclick:()=>post({t:'dash'})},onb+' more already on the board · open the dashboard'));
+  markSeen(a);
+  const hd=tasks().filter(t=>t.status==='waiting'&&canon(t.area)===open);
+  if(hd.length){b.push(h('div',{class:'sec'},'Waiting on others'));hd.slice(0,4).forEach(t=>b.push(h('div',{class:'it'},h('div',{class:'m'},'✓ '+t.title))))}
+  if(open==='finance'||open==='money'){const m=D.money||{};
+    const bills=(m.bills||[]).filter(x=>x.status!=='paid'&&x.due_date&&diff(x.due_date)>=0&&diff(x.due_date)<=30).sort((x,y)=>x.due_date.localeCompare(y.due_date));
+    b.push(h('div',{class:'sec'},'Bills · next 30 days'));
+    b.push(bills.length?bills.map(x=>h('div',{class:'money'},h('span',null,x.name.split(' — ')[0]+' · '+nice(x.due_date)+(x.autopay?'':' · manual')),h('b',null,gbp(x.amount)))):h('div',{class:'empty'},'None due.'));
+    const per={monthly:1,yearly:1/12,weekly:52/12,quarterly:1/3};let mo=0;(m.subscriptions||[]).forEach(s=>{if(s.status!=='cancelled'&&s.amount!=null&&per[s.frequency])mo+=s.amount*per[s.frequency]});
+    b.push(h('div',{class:'money'},h('span',{class:'m'},'Subscriptions per month'),h('b',null,gbp(mo))))}
+  return [b,a.length+' to place']}
+function render(){
+  $('wrap').classList.toggle('open',!!open);
+  if(open){const[b,c]=body();$('ptitle').textContent=open==='people'?PEOPLE.label:NAMES[open];$('pcount').textContent=c;$('body').replaceChildren(...b.flat())}
+  badges();                                                 // after body(): opening a panel marks its urgent tasks seen
+  placeRail();                                              // the rail's spot, and the panel kept on the screen
+  requestAnimationFrame(reportHit);setTimeout(reportHit,340)}               // again once the panel's opening animation ends
+function toggle(k){open=open===k?null:k;if(open)$('bubble').classList.remove('show');render()}
+
+// ---------- actions ----------
+let undoFn=null,undoT;
+function showUndo(text,fn){$('undotext').textContent=text;undoFn=fn;$('undo').classList.add('show');clearTimeout(undoT);undoT=setTimeout(()=>{$('undo').classList.remove('show');render()},5000)}
+$('undobtn').onclick=()=>{if(undoFn)undoFn();$('undo').classList.remove('show')};
+function done(t,row){const prev=t.status||'open';row.classList.add('done');pending[t.id]=1;post({t:'task',id:t.id,status:'done'});
+  setTimeout(()=>{delete pending[t.id];render()},5200);
+  showUndo('Done: '+t.title,()=>{delete pending[t.id];post({t:'task',id:t.id,status:prev});render()})}
+function dismiss(t,row){const prev=t.status||'open';row.classList.add('gone');pending[t.id]=1;post({t:'task',id:t.id,status:'dismissed'});
+  setTimeout(()=>{delete pending[t.id];render()},5200);
+  showUndo('Dismissed (kept in the file): '+t.title,()=>{delete pending[t.id];post({t:'task',id:t.id,status:prev});render()})}
+function setDraft(d,s){pending[d.id]=1;post({t:'draft',id:d.id,status:s});render();
+  showUndo(s==='sent'?'Marked as sent.':'Dismissed (kept in file).',()=>{delete pending[d.id];post({t:'draft',id:d.id,status:'waiting'});render()});
+  setTimeout(()=>{delete pending[d.id]},5200)}
+
+// ---------- bubble ----------
+function say(t,ms){if(open)return;$('btext').textContent=t;$('bubble').classList.add('show');requestAnimationFrame(reportHit);setTimeout(reportHit,300);clearTimeout(bubT);holdUntil=Date.now()+(ms||0);
+  if(ms)bubT=setTimeout(()=>{if(Date.now()>=holdUntil&&!faceHover){$('bubble').classList.remove('show');requestAnimationFrame(reportHit)}},ms)}
+let faceHover=false;
+const todayEl=document.querySelector('.ri[data-k=today]');
+function placeBubbleAt(el){const r=el.getBoundingClientRect(),w=$('wrap').getBoundingClientRect();$('bubble').style.top=(r.top-w.top-4)+'px'}
+function placeBubble(){const r=todayEl.getBoundingClientRect(),w=$('wrap').getBoundingClientRect();$('bubble').style.top=(r.top-w.top-4)+'px'}
+todayEl.addEventListener('mouseenter',()=>{faceHover=true;placeBubble();say(st.state==='alert'?st.reason:'All quiet. Nothing urgent right now.')});
+todayEl.addEventListener('mouseleave',()=>{faceHover=false;if(Date.now()>=holdUntil){$('bubble').classList.remove('show');requestAnimationFrame(reportHit)}});
+
+// ---------- wiring ----------
+document.querySelectorAll('#rail > .ri').forEach(el=>el.addEventListener('click',()=>{const k=el.dataset.k;if(k==='dash'||k==='brand'){post({t:'dash'});return}if(k==='people'){if(!PEOPLE.enabled){placeBubbleAt(el);say('People: say "set up people context" to Claude.',3000);return}toggle(k);return}toggle(k)}));
+$('close').onclick=()=>{open=null;render()};
+$('fulldash').onclick=()=>post({t:'dash',tab:open==='people'?'people':'tasks'});
+$('bublink').onclick=()=>{$('bubble').classList.remove('show');post({t:'dash',tab:'tasks'})};
+document.addEventListener('contextmenu',e=>{e.preventDefault();post({t:'menu'})});
+// Tell the app where the rail, panel and bubble are: it only catches clicks there, and puts the
+// native blur underneath them.
+function rectOf(e){if(!e)return null;const b=e.getBoundingClientRect();return b.width>0&&b.height>0?{x:b.left,y:b.top,w:b.width,h:b.height}:null}
+function reportHit(){const g={rail:rectOf($('rail')),pane:$('wrap').classList.contains('open')?rectOf($('pane')):null,
+    bubble:$('bubble').classList.contains('show')?rectOf($('bubble')):null};
+  post({t:'hit',rects:[g.rail,g.pane,g.bubble].filter(Boolean),glass:g})}
+window.addEventListener('resize',()=>requestAnimationFrame(reportHit));
+// mouse left the rail/pane: close the pane after 10 s
+window.railHover=on=>{clearTimeout(closeT);if(!on&&open)closeT=setTimeout(()=>{open=null;render()},10000)};
+
+// ---------- moving the rail up and down the screen edge (0.12.15, D24) ----------
+// Drag the rail (anywhere on it, more than 4 px) up or down, like on Windows. It stays flush right and on the
+// screen; the open panel is nudged to stay on the screen too. The app keeps the spot in app/.railpos as a share
+// of the free height ("f0.1234", the same format as Windows) and hands it back with railPos() at start.
+let railF=0.5,drag=null,noClick=false;
+function fitPane(){const p=$('pane');p.style.top='0px';if(!$('wrap').classList.contains('open'))return;
+  const b=p.getBoundingClientRect(),m=8;let dy=0;
+  if(b.top<m)dy=m-b.top;else if(b.bottom>innerHeight-m)dy=Math.max(m-b.top,innerHeight-m-b.bottom);
+  p.style.top=Math.round(dy)+'px'}
+const EDGE=6;                                             // gap kept from the menu bar and the Dock
+function placeRail(){const rh=$('rail').offsetHeight,free=Math.max(0,innerHeight-rh-2*EDGE);
+  $('wrap').style.top=Math.round(EDGE+free*railF+rh/2)+'px';fitPane()}
+$('rail').addEventListener('mousedown',e=>{if(e.button!==0)return;
+  drag={y0:e.clientY,f0:railF,free:Math.max(1,innerHeight-$('rail').offsetHeight-2*EDGE),moved:false}});
+document.addEventListener('mousemove',e=>{if(!drag)return;const dy=e.clientY-drag.y0;
+  if(!drag.moved&&Math.abs(dy)>4){drag.moved=true;$('bubble').classList.remove('show')}
+  if(drag.moved){railF=Math.max(0,Math.min(1,drag.f0+dy/drag.free));placeRail();requestAnimationFrame(reportHit)}});
+document.addEventListener('mouseup',()=>{if(!drag)return;const d=drag;drag=null;
+  if(d.moved){noClick=true;setTimeout(()=>{noClick=false},0);post({t:'railpos',f:Math.round(railF*10000)/10000});reportHit()}});
+$('rail').addEventListener('click',e=>{if(noClick){noClick=false;e.stopPropagation();e.preventDefault()}},true);   // a drag is not a click
+window.addEventListener('resize',placeRail);
+window.railPos=f=>{f=Number(f);if(f>=0&&f<=1){railF=f;placeRail();requestAnimationFrame(reportHit)}};
+
+// ---------- called by Hyper Task ----------
+window.railData=d=>{D=d||{};applyConfig(D.config);render()};
+window.appSet=o=>{st=o;badges();if(o.wake){placeBubble();say(o.reason,10000)}};
+window.appSay=(t,ms)=>say(t,ms||4000);
+window.appHover=()=>{};
+applyConfig(null);render();post({t:'ready'});
+
+// The app tells the rail the Mac's light/dark setting (WebKit in a script app doesn't always notice a change).
+window.railTheme=function(t){document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light')};
+</script>
+</body></html>

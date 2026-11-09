@@ -1,0 +1,21 @@
+{
+  "name": "tuitiv",
+  "owner": {
+    "name": "Tuitiv",
+    "email": "paul@tuitiv.ai"
+  },
+  "plugins": [
+    {
+      "name": "ai-amplified-programme-pro",
+      "source": "./plugins/ai-amplified-programme-pro",
+      "description": "Context capture and strategic tools for business leaders. (Pro — all Core skills plus the strategic toolkit)",
+      "version": "0.12.16"
+    },
+    {
+      "name": "ai-amplified-programme-core",
+      "source": "./plugins/ai-amplified-programme-core",
+      "description": "Context capture and strategic tools for business leaders. (Core)",
+      "version": "0.12.16"
+    }
+  ]
+}

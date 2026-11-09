@@ -1,0 +1,896 @@
+#!/usr/bin/env python3
+"""
+Generate the AI Amplified Programme welcome & setup summary HTML.
+
+Tuitiv-branded: Ink background, orange→coral gradient identity,
+DM Sans typography, canonical wordmark/favicon assets embedded as base64.
+
+Usage:
+    python welcome.py <output.html> [--phase welcome|complete] [--name NAME]
+        [--folders-json FOLDERS_JSON] [--guidance-status STATUS]
+
+Phases:
+    welcome   — the initial welcome screen shown before setup runs
+    complete  — the summary screen shown after setup finishes
+"""
+
+import argparse
+import base64
+import json
+import os
+import sys
+from datetime import datetime
+
+# ---------- brand assets ----------
+
+ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
+
+
+def _data_uri(filename):
+    """Return a data: URI for an asset, or empty string if missing."""
+    path = os.path.join(ASSETS_DIR, filename)
+    if not os.path.exists(path):
+        return ""
+    with open(path, "rb") as f:
+        encoded = base64.b64encode(f.read()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
+def _logos():
+    return {
+        "wordmark": _data_uri("tuitiv-logo.png"),
+        "favicon": _data_uri("tuitiv-favicon.png"),
+    }
+
+
+# ---------- shared CSS (brand tokens + base) ----------
+
+BRAND_CSS = """
+  :root {
+    --tuitiv-orange: #FF6A00;
+    --tuitiv-amber:  #FF9A2E;
+    --tuitiv-coral:  #FF5E7A;
+    --tuitiv-ink:    #0B132B;
+    --tuitiv-mist:   #F1F3F6;
+    --tuitiv-white:  #FFFFFF;
+    --tuitiv-gradient: linear-gradient(90deg, #FF6A00 0%, #FF9A2E 45%, #FF5E7A 100%);
+    --tuitiv-gradient-diagonal: linear-gradient(135deg, #FF6A00 0%, #FF5E7A 100%);
+
+    --brand-bg:         var(--tuitiv-ink);
+    --brand-surface:    #121A33;
+    --brand-text:       var(--tuitiv-white);
+    --brand-text-muted: var(--tuitiv-mist);
+    --brand-text-dim:   rgba(241,243,246,0.55);
+    --brand-border:     rgba(255,255,255,0.10);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--brand-bg); color: var(--brand-text); }
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .editorial { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 400; }
+  .wordmark-img { display: block; height: 28px; width: auto; }
+  .favicon-img { display: block; width: 56px; height: 56px; border-radius: 22%; }
+"""
+
+FONTS_LINK = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    '<link href="https://fonts.googleapis.com/css2?'
+    'family=DM+Sans:wght@400;500;700&'
+    'family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&'
+    'family=Baloo+2:wght@800&display=swap" rel="stylesheet">'
+)
+
+
+# ---------- WELCOME PHASE ----------
+
+def get_welcome_html(name="there"):
+    first_name = name.split()[0] if name else "there"
+    logos = _logos()
+    wordmark_src = logos["wordmark"]
+    favicon_src = logos["favicon"]
+
+    wordmark_html = (
+        f'<img src="{wordmark_src}" alt="tuitiv" class="wordmark-img">'
+        if wordmark_src
+        else '<div class="wordmark-fallback">tuitiv</div>'
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Amplified Welcome — tuitiv</title>
+{FONTS_LINK}
+<style>
+{BRAND_CSS}
+  body {{ background: var(--brand-bg); }}
+
+  /* ============== Brand header (matches programme map) ============== */
+  .brand-header {{
+    background: var(--tuitiv-ink);
+    color: #fff;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }}
+  .brand-header-inner {{
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 28px 36px;
+  }}
+  .brand-header-row {{
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 22px;
+  }}
+  .brand-meta {{
+    font-size: 11px; color: rgba(255,255,255,0.55);
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }}
+  .brand-title-row {{
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 16px; flex-wrap: wrap;
+  }}
+  .brand-title {{
+    font-family: 'DM Sans', sans-serif;
+    font-size: 38px; font-weight: 700;
+    line-height: 1.05; letter-spacing: -0.02em; color: #fff;
+  }}
+  .brand-title .editorial {{
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic; font-weight: 400;
+    background: var(--tuitiv-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }}
+  .brand-stats {{ display: flex; gap: 8px; flex-wrap: wrap; }}
+  .hdr-stat {{
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 12px; font-weight: 500;
+    color: rgba(255,255,255,0.92);
+    letter-spacing: 0.01em;
+  }}
+  .hdr-stat-active {{
+    background: rgba(255,106,0,0.15);
+    border-color: rgba(255,106,0,0.4);
+    color: #FFB07A;
+  }}
+  .brand-tagline {{
+    margin-top: 14px;
+    font-size: 14px;
+    color: rgba(241,243,246,0.72);
+    max-width: 640px;
+    line-height: 1.55;
+  }}
+  .brand-gradient-bar {{
+    height: 3px;
+    background: var(--tuitiv-gradient);
+  }}
+  @media (max-width: 600px) {{
+    .brand-title {{ font-size: 30px; }}
+    .brand-title-row {{ align-items: flex-start; flex-direction: column; }}
+  }}
+
+  /* ============== Body content ============== */
+  .container {{
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 28px 64px;
+  }}
+
+  .steps {{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 36px;
+  }}
+
+  .step {{
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 20px 22px;
+    background: var(--brand-surface);
+    border: 1px solid var(--brand-border);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+  }}
+  .step h3 {{
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--brand-text);
+    margin-bottom: 4px;
+  }}
+  .step p {{
+    font-size: 14px;
+    color: var(--brand-text-muted);
+    line-height: 1.5;
+  }}
+  .step code {{
+    font-family: 'SF Mono', 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    background: rgba(255,255,255,0.06);
+    color: var(--brand-text);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--brand-border);
+  }}
+
+  .step-num {{
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid var(--brand-border);
+    color: var(--brand-text);
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }}
+
+  /* ----- Active (in-progress) steps ----- */
+  .step.active {{
+    border: 1px solid rgba(255,106,0,0.35);
+    background: linear-gradient(135deg, rgba(255,106,0,0.06) 0%, rgba(255,94,122,0.08) 100%), var(--brand-surface);
+  }}
+  .step.active::before {{
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(255,255,255,0.04) 40%,
+      rgba(255,154,46,0.08) 50%,
+      rgba(255,255,255,0.04) 60%,
+      transparent 100%);
+    background-size: 220% 100%;
+    animation: shimmer 3s ease-in-out infinite;
+    pointer-events: none;
+  }}
+  @keyframes shimmer {{
+    0% {{ background-position: 200% 0; }}
+    100% {{ background-position: -200% 0; }}
+  }}
+  .step.active .step-num {{
+    border: 0;
+    background: var(--tuitiv-gradient);
+    color: var(--tuitiv-white);
+    font-weight: 700;
+    animation: pulse 2.4s ease-in-out infinite;
+    position: relative;
+    z-index: 1;
+  }}
+  @keyframes pulse {{
+    0%, 100% {{ box-shadow: 0 0 0 0 rgba(255,106,0,0.55); }}
+    50%      {{ box-shadow: 0 0 0 7px rgba(255,106,0,0); }}
+  }}
+  .step.active > div:nth-child(2) {{ position: relative; z-index: 1; flex: 1; }}
+
+  /* trailing animated dots after the active step's title */
+  .dots {{ display: inline-block; letter-spacing: 0.05em; }}
+  .dots span {{
+    display: inline-block;
+    opacity: 0.2;
+    animation: dot 1.4s ease-in-out infinite;
+  }}
+  .dots span:nth-child(1) {{ animation-delay: 0s; }}
+  .dots span:nth-child(2) {{ animation-delay: 0.2s; }}
+  .dots span:nth-child(3) {{ animation-delay: 0.4s; }}
+  @keyframes dot {{
+    0%, 80%, 100% {{ opacity: 0.2; }}
+    40%           {{ opacity: 1; }}
+  }}
+
+  /* ----- Section divider for next-steps ----- */
+  .next-heading {{
+    margin: 30px 0 14px;
+    padding-top: 24px;
+    border-top: 1px solid var(--brand-border);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--brand-text-muted);
+    letter-spacing: 0.02em;
+  }}
+
+  /* ----- Muted (upcoming) steps ----- */
+  .step.muted {{
+    background: transparent;
+    border: 1px dashed rgba(255,255,255,0.14);
+    opacity: 0.7;
+  }}
+  .step.muted .step-num {{
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.18);
+    color: var(--brand-text-muted);
+    font-weight: 400;
+  }}
+  .step.muted h3 {{
+    color: var(--brand-text-muted);
+    font-weight: 500;
+  }}
+  .step.muted p {{
+    color: var(--brand-text-dim);
+  }}
+
+  .footer {{
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--brand-border);
+    text-align: center;
+    font-size: 12px;
+    color: var(--brand-text-dim);
+  }}
+  .terms-bubble {{
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    background: rgba(220, 38, 38, 0.06);
+    border: 1.5px solid rgba(220, 38, 38, 0.55);
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--brand-text-dim);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }}
+  .terms-bubble .terms-icon {{
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgb(220, 38, 38);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }}
+  .terms-bubble .terms-text {{
+    flex: 1 1 auto;
+  }}
+  .terms-bubble code {{
+    background: rgba(255,255,255,0.06);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+  }}
+
+  .wordmark-fallback {{
+    font-family: 'Baloo 2', sans-serif;
+    font-weight: 800;
+    font-size: 24px;
+    line-height: 1;
+    background: var(--tuitiv-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }}
+</style>
+</head>
+<body>
+
+<div class="brand-header">
+  <div class="brand-header-inner">
+    <div class="brand-header-row">
+      <div class="brand-mark">{wordmark_html}</div>
+      <div class="brand-meta">Setup · Step 1 of 4</div>
+    </div>
+    <div class="brand-title-row">
+      <h1 class="brand-title">AI Amplified <span class="editorial">Welcome</span></h1>
+      <div class="brand-stats">
+        <span class="hdr-stat hdr-stat-active">Setup in progress</span>
+      </div>
+    </div>
+    <p class="brand-tagline">Hello, {first_name}. We're about to build your leadership command centre — a workspace where Claude knows your context, your voice, and your priorities, and produces work that sounds like you.</p>
+  </div>
+  <div class="brand-gradient-bar"></div>
+</div>
+
+<div class="container">
+
+  <div class="terms-bubble">
+    <div class="terms-icon">!</div>
+    <div class="terms-text">
+      <strong>Licence terms.</strong> This plugin is licensed for single use. Full terms are in <code>Programme Setup/Tuitiv-AI-Amplified-Plugin-Terms.md</code> in your project folder. Using the platform means you accept those terms.
+    </div>
+  </div>
+
+  <div class="steps">
+
+    <div class="step active">
+      <div class="step-num">1</div>
+      <div>
+        <h3>Creating your workspace<span class="dots"><span>.</span><span>.</span><span>.</span></span></h3>
+        <p>Setting up the folder structure where your context files, briefings, strategy reviews, and outputs will live.</p>
+      </div>
+    </div>
+
+    <div class="step active">
+      <div class="step-num">2</div>
+      <div>
+        <h3>Configuring Claude<span class="dots"><span>.</span><span>.</span><span>.</span></span></h3>
+        <p>Adding instructions to <code>CLAUDE.md</code> so every future session knows where to find your files and how to work with you.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="next-heading">When setup is complete, you will need to:</div>
+
+  <div class="steps">
+
+    <div class="step muted">
+      <div class="step-num">3</div>
+      <div>
+        <h3>Capture your context</h3>
+        <p>Run capture skills to build your voice profile, role definition, business context, brand, and objectives. These shape everything that gets produced for you.</p>
+      </div>
+    </div>
+
+    <div class="step muted">
+      <div class="step-num">4</div>
+      <div>
+        <h3>Put the skills to work</h3>
+        <p>Brainstorm, prepare for board meetings, draft communications, run strategic reviews — all grounded in your context and your voice.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Steps <span style="color: var(--brand-text-muted);">1</span> &amp; <span style="color: var(--brand-text-muted);">2</span> happen now. Steps <span style="color: var(--brand-text-muted);">3</span> &amp; <span style="color: var(--brand-text-muted);">4</span> are yours to run when you're ready.
+  </div>
+
+</div>
+</body>
+</html>"""
+
+
+# ---------- COMPLETE PHASE ----------
+
+def get_complete_html(name="there", folders_json="[]", guidance_status="created"):
+    first_name = name.split()[0] if name else "there"
+    try:
+        folders = json.loads(folders_json)
+    except Exception:
+        folders = []
+
+    if sys.platform == "win32":
+        today = datetime.now().strftime("%#d %B %Y")
+    else:
+        today = datetime.now().strftime("%-d %B %Y")
+
+    logos = _logos()
+    wordmark_src = logos["wordmark"]
+
+    wordmark_html = (
+        f'<img src="{wordmark_src}" alt="tuitiv" class="wordmark-img">'
+        if wordmark_src
+        else '<div class="wordmark-fallback">tuitiv</div>'
+    )
+
+    folder_rows = ""
+    for f_ in folders:
+        fname = f_.get("name", "")
+        status = f_.get("status", "created")
+        if status == "existed":
+            symbol = "&#10003;"
+            label = "Already existed"
+            symbol_class = "muted"
+        else:
+            symbol = "&#43;"
+            label = "Created"
+            symbol_class = "accent"
+        folder_rows += f"""
+        <div class="row">
+          <span class="row-icon {symbol_class}">{symbol}</span>
+          <span class="row-name">{fname}/</span>
+          <span class="row-status">{label}</span>
+        </div>"""
+
+    if guidance_status == "exists":
+        guidance_symbol = "&#10003;"
+        guidance_label = "Already configured"
+        guidance_class = "muted"
+    elif guidance_status == "appended":
+        guidance_symbol = "&#8853;"
+        guidance_label = "Appended to existing file"
+        guidance_class = "accent"
+    else:
+        guidance_symbol = "&#43;"
+        guidance_label = "Created new file"
+        guidance_class = "accent"
+
+    capture_skills = [
+        {"name": "Voice Capture", "cmd": "capture my voice", "desc": "How you write, speak, and frame decisions."},
+        {"name": "Role Capture", "cmd": "capture my role", "desc": "Your responsibilities, teams, and success measures."},
+        {"name": "Business Capture", "cmd": "capture my business", "desc": "Company overview, model, structure, constraints."},
+        {"name": "Brand Capture", "cmd": "capture my brand", "desc": "Visual identity — palette, type, logo, rules."},
+        {"name": "Objectives Capture", "cmd": "capture my objectives", "desc": "Annual priorities, milestones, and roadmap."},
+        {"name": "Stakeholder Map Capture", "cmd": "map my stakeholders", "desc": "Manager, board, peers — focus areas, comms style, hot buttons."},
+    ]
+
+    skills_html = ""
+    for s in capture_skills:
+        skills_html += f"""
+        <div class="skill-row">
+          <div class="skill-row-header">
+            <span class="skill-name">{s['name']}</span>
+            <code class="skill-cmd">"{s['cmd']}"</code>
+          </div>
+          <div class="skill-desc">{s['desc']}</div>
+        </div>"""
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Amplified Setup Complete — tuitiv</title>
+{FONTS_LINK}
+<style>
+{BRAND_CSS}
+  body {{ background: var(--brand-bg); }}
+
+  /* ============== Brand header (matches programme map) ============== */
+  .brand-header {{
+    background: var(--tuitiv-ink);
+    color: #fff;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }}
+  .brand-header-inner {{
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 28px 36px;
+  }}
+  .brand-header-row {{
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 22px;
+  }}
+  .brand-meta {{
+    font-size: 11px; color: rgba(255,255,255,0.55);
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }}
+  .brand-title-row {{
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 16px; flex-wrap: wrap;
+  }}
+  .brand-title {{
+    font-family: 'DM Sans', sans-serif;
+    font-size: 38px; font-weight: 700;
+    line-height: 1.05; letter-spacing: -0.02em; color: #fff;
+  }}
+  .brand-title .editorial {{
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic; font-weight: 400;
+    background: var(--tuitiv-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }}
+  .brand-stats {{ display: flex; gap: 8px; flex-wrap: wrap; }}
+  .hdr-stat {{
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 12px; font-weight: 500;
+    color: rgba(255,255,255,0.92);
+    letter-spacing: 0.01em;
+  }}
+  .hdr-stat-success {{
+    background: rgba(76,217,100,0.15);
+    border-color: rgba(76,217,100,0.4);
+    color: #8FE3A0;
+  }}
+  .brand-tagline {{
+    margin-top: 14px;
+    font-size: 14px;
+    color: rgba(241,243,246,0.72);
+    max-width: 640px;
+    line-height: 1.55;
+  }}
+  .brand-gradient-bar {{
+    height: 3px;
+    background: var(--tuitiv-gradient);
+  }}
+  @media (max-width: 600px) {{
+    .brand-title {{ font-size: 30px; }}
+    .brand-title-row {{ align-items: flex-start; flex-direction: column; }}
+  }}
+
+  /* ============== Body content ============== */
+  .container {{
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 28px 64px;
+  }}
+
+  /* ----- Done blocks (workspace + CLAUDE.md) ----- */
+  .done-grid {{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 36px;
+  }}
+  .done-card {{
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(76,217,100,0.05) 0%, rgba(76,217,100,0.02) 100%), var(--brand-surface);
+    border: 1px solid rgba(76,217,100,0.25);
+    border-radius: 12px;
+    padding: 22px 24px;
+  }}
+  .done-card::before {{
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, #4CD964 0%, #8FE3A0 100%);
+  }}
+  .done-card-header {{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }}
+  .done-icon {{
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(76,217,100,0.18);
+    border: 1px solid rgba(76,217,100,0.4);
+    color: #8FE3A0;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .done-card h3 {{
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--brand-text);
+  }}
+  .done-card .status {{
+    margin-left: auto;
+    font-size: 12px;
+    color: #8FE3A0;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }}
+
+  .row {{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--brand-border);
+    font-size: 14px;
+  }}
+  .row:last-child {{ border-bottom: none; }}
+  .row-icon {{ font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }}
+  .row-icon.accent {{ color: var(--tuitiv-orange); }}
+  .row-icon.muted {{ color: var(--brand-text-muted); }}
+  .row-name {{
+    flex: 1;
+    color: var(--brand-text);
+    font-family: 'SF Mono', 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }}
+  .row-status {{ font-size: 13px; color: var(--brand-text-dim); white-space: nowrap; }}
+
+  /* ----- Section divider for next-steps ----- */
+  .next-heading {{
+    margin: 0 0 18px;
+    padding-top: 28px;
+    border-top: 1px solid var(--brand-border);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--brand-text-muted);
+    letter-spacing: 0.02em;
+  }}
+
+  /* ----- Muted (upcoming) section ----- */
+  .section.muted {{
+    background: transparent;
+    border: 1px dashed rgba(255,255,255,0.14);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 14px;
+    opacity: 0.92;
+  }}
+  .section.muted .section-title {{
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--brand-text-muted);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }}
+
+  .skill-row {{
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }}
+  .skill-row:last-child {{ border-bottom: none; }}
+  .skill-row-header {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+  }}
+  .skill-name {{ font-size: 14px; font-weight: 500; color: var(--brand-text-muted); }}
+  .skill-cmd {{
+    font-family: 'SF Mono', 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: rgba(255,255,255,0.04);
+    color: var(--brand-text-dim);
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }}
+  .skill-desc {{ font-size: 13px; color: var(--brand-text-dim); }}
+
+  .ready {{
+    text-align: center;
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(255,106,0,0.06) 0%, rgba(255,94,122,0.08) 100%);
+    border: 1px solid rgba(255,106,0,0.25);
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }}
+  .ready .cta {{
+    display: inline-block;
+    background: var(--tuitiv-gradient);
+    color: var(--tuitiv-white);
+    border: 0;
+    border-radius: 8px;
+    padding: 12px 22px;
+    font-weight: 500;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+    margin-bottom: 14px;
+  }}
+  .ready p {{ font-size: 14px; color: var(--brand-text-muted); }}
+  .ready code {{
+    font-family: 'SF Mono', 'JetBrains Mono', monospace;
+    background: rgba(255,255,255,0.06);
+    color: var(--brand-text);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--brand-border);
+    font-size: 13px;
+  }}
+
+  .footer {{
+    margin-top: 32px;
+    padding-top: 18px;
+    border-top: 1px solid var(--brand-border);
+    text-align: center;
+    font-size: 12px;
+    color: var(--brand-text-dim);
+  }}
+
+  .wordmark-fallback {{
+    font-family: 'Baloo 2', sans-serif;
+    font-weight: 800;
+    font-size: 24px;
+    line-height: 1;
+    background: var(--tuitiv-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }}
+</style>
+</head>
+<body>
+
+<div class="brand-header">
+  <div class="brand-header-inner">
+    <div class="brand-header-row">
+      <div class="brand-mark">{wordmark_html}</div>
+      <div class="brand-meta">Setup · Complete</div>
+    </div>
+    <div class="brand-title-row">
+      <h1 class="brand-title">AI Amplified <span class="editorial">Setup Complete</span></h1>
+      <div class="brand-stats">
+        <span class="hdr-stat hdr-stat-success">Ready</span>
+      </div>
+    </div>
+    <p class="brand-tagline">You're all set, {first_name}. Your workspace is ready and Claude knows where to find your context. Here's what just happened, and what to do next.</p>
+  </div>
+  <div class="brand-gradient-bar"></div>
+</div>
+
+<div class="container">
+
+  <div class="done-grid">
+
+    <div class="done-card">
+      <div class="done-card-header">
+        <div class="done-icon">&#10003;</div>
+        <h3>Workspace created</h3>
+        <span class="status">Done</span>
+      </div>
+      {folder_rows}
+    </div>
+
+    <div class="done-card">
+      <div class="done-card-header">
+        <div class="done-icon">&#10003;</div>
+        <h3>Claude configured</h3>
+        <span class="status">Done</span>
+      </div>
+      <div class="row">
+        <span class="row-icon {guidance_class}">{guidance_symbol}</span>
+        <span class="row-name">CLAUDE.md</span>
+        <span class="row-status">{guidance_label}</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="next-heading">Now you will need to:</div>
+
+  <div class="section muted">
+    <div class="section-title">Capture your context</div>
+    {skills_html}
+  </div>
+
+  <div class="ready">
+    <div class="cta">Or jump in with brainstorm</div>
+    <p>No context needed — just say <code>"let's brainstorm"</code> and go.</p>
+  </div>
+
+  <div class="footer">Set up on {today}</div>
+
+</div>
+</body>
+</html>"""
+
+
+# ---------- entry point ----------
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate AI Amplified Programme welcome/setup HTML")
+    parser.add_argument("output", help="Output HTML file path")
+    parser.add_argument("--phase", choices=["welcome", "complete"], default="welcome")
+    parser.add_argument("--name", default="there", help="User's first name")
+    parser.add_argument("--folders-json", default="[]", help="JSON array of {name, status} objects")
+    parser.add_argument("--guidance-status", default="created", choices=["created", "appended", "exists"])
+
+    args = parser.parse_args()
+
+    if args.phase == "welcome":
+        html = get_welcome_html(args.name)
+    else:
+        html = get_complete_html(args.name, args.folders_json, args.guidance_status)
+
+    with open(args.output, "w") as f:
+        f.write(html)
+
+    print(f"Generated {args.phase} page → {args.output}")
+
+
+if __name__ == "__main__":
+    main()
