@@ -265,6 +265,16 @@ If they chose a **bridge** source (Apple Mail / Calendar, or classic Outlook), r
 in `references/providers.md`. On a Mac, macOS asks once to let osascript control Mail and Calendar; they
 must click Allow.
 
+Mac bridge schedule and calendars (0.12.17), all optional keys in `app/config.json` → `bridge`:
+`"mail_every"` and `"calendar_every"` are minutes between exports (default 15, at least 5) or `"off"`
+(export only when a sweep asks, through `bridge/refresh-request`); `"calendars"` lists the only calendar
+names to export, or `"skip_calendars"` the ones to leave out. Apple Calendar answers slowly when there are
+many or large calendars and is busy while it answers, so if they use Apple Calendar with sweeps, suggest
+`"calendar_every": "off"`. After the first export, `bridge/calendars.json` shows each calendar's name and the
+seconds it took; offer to leave out slow ones they don't need (holidays, birthdays, shared or old calendars).
+Change these keys only through the "change sources or schedule" mode, which re-runs `lock.py`; a hand edit to
+`app/config.json` raises a security warning.
+
 ### 5. Scheduled tasks
 Follow `references/scheduled-tasks.md` exactly, using the rendered `prompts/sweep.txt`. There is one
 scheduled task: the sweep, which also writes the morning briefing on its first run each day. Attach the

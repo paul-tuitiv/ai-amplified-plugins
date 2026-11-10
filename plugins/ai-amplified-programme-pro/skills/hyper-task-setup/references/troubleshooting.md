@@ -44,6 +44,9 @@ To stop Hyper Task completely: double-click `Stop Hyper Task.command`. Files are
 | Log says "Not authorised to send Apple events" | Permission declined | System Settings → Privacy & Security → Automation → allow osascript for Mail and Calendar. |
 | Log says "Outlook is not available" | Classic Outlook not installed, or the new Outlook is in use | Use classic Outlook, or switch the source to the Microsoft 365 / Outlook connector. |
 | Sweep summary says the export is old | The computer was asleep or the app was closed | Keep it awake at sweep times (see SKILL.md step 6). |
+| Calendar is slow or unresponsive and the fan runs; the first calendar export takes many minutes (Apple Calendar) | Calendar answers each export by searching every event in every calendar, every 15 minutes by default | Set `"calendar_every": "off"` (or e.g. `60`) in `app/config.json` → `bridge`, and leave out calendars you don't need with `"skip_calendars"` or `"calendars"`; `bridge/calendars.json` shows the seconds each took. 0.12.17 or later; re-run `lock.py` after the change. |
+| A sweep's refresh request isn't picked up for a while (Mac) | An export is still running (the first Apple Calendar export can take a long time) | The log says `bridge: a sweep asked for fresh data; it runs when the … export now running finishes`. It runs straight after. |
+| `events: TypeError: null is not an object (evaluating 'app.nextEventMatching…')` in the log (Intel Mac) | WebKit calling the app's empty reply handler after each rail update. Harmless | Nothing to do. From 0.12.17 it is logged once, then as an hourly count. (0.12.10 logged it as `loop:` many times.) |
 | A regular meeting is missing (Apple Calendar) | Repeating events that began before today | Known limit; use the Google or Microsoft connector for that calendar if it matters. |
 
 

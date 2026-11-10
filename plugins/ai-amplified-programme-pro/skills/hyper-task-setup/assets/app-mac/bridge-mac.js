@@ -1,6 +1,7 @@
 // Hyper Task bridge for Apple Mail and Apple Calendar.
-// Started by hypertask.js every 15 minutes, or when the sweep asks for fresh data
-// (it writes bridge/refresh-request). Reads only; the one thing it creates is a draft
+// Started by hypertask.js on the schedule in app/config.json -> bridge (mail_every, calendar_every: minutes,
+// default 15, or "off"), and whenever a sweep asks for fresh data (it writes bridge/refresh-request).
+// The second argument says which sources to export this time ("mail", "calendar" or "mail,calendar"). Reads only; the one thing it creates is a draft
 // in Mail's Drafts mailbox when the sweep asks for one. Never sends.
 //
 // Writes into <Hyper Task>/bridge/:
@@ -8,6 +9,8 @@
 //   (and app/pending-senders.json: name and address only of anyone else, for the leader to approve)
 //   mail-sent.json    the 15 most recent sent messages (for matching the person's voice)
 //   calendar.json     events from the start of today to the end of the day after tomorrow
+//   calendars.json    every calendar's name, whether it was exported, its event count and seconds taken
+//                     (to choose which to leave out: bridge.calendars / bridge.skip_calendars in app/config.json)
 // Processes:
 //   draft-requests.json   [{id,to,subject,body,status:"pending"}] -> status "created" or "failed"
 //
@@ -134,23 +137,51 @@ function processDrafts(Mail){
   if (changed) writeJSON('draft-requests.json', reqs);
 }
 
-function exportCalendar(){
-  var Cal = Application('Calendar');
+// Which calendars: app/config.json -> bridge.calendars (only these names) or bridge.skip_calendars (all but
+// these). Names, any case. Apple's scripting can't see which calendars are ticked in Calendar's sidebar, so
+// the choice is made here (D27). Each calendar costs one query: Calendar walks every event it holds to answer
+// it, so a large or long-running calendar is slow even with nothing in the next three days.
+function calendarWanted(br, name){
+  var n = String(name || '').trim().toLowerCase();
+  var only = (br.calendars || []).map(function(x){ return String(x).trim().toLowerCase(); });
+  var skip = (br.skip_calendars || []).map(function(x){ return String(x).trim().toLowerCase(); });
+  if (only.length) return only.indexOf(n) >= 0;
+  return skip.indexOf(n) < 0;
+}
+function exportCalendar(br){
+  var Cal = Application('Calendar'), t0 = Date.now();
   var start = new Date(); start.setHours(0, 0, 0, 0);
   var end = new Date(start.getTime() + 3 * 86400000);
-  var out = [];
-  Cal.calendars().forEach(function(c){
-    var cname = safe(function(){ return c.name(); }, '');
-    var q = c.events.whose({ _and: [ { startDate: { _lessThan: end } }, { endDate: { _greaterThan: start } } ] });
-    var t = safe(function(){ return q.summary(); }, []), s = safe(function(){ return q.startDate(); }, []);
-    var e = safe(function(){ return q.endDate(); }, []), a = safe(function(){ return q.alldayEvent(); }, []);
-    var l = safe(function(){ return q.location(); }, []), u = safe(function(){ return q.uid(); }, []);
-    for (var i = 0; i < t.length && out.length < 200; i++)
-      out.push({ id: u[i] || '', title: t[i] || '', start: iso(s[i]), end: iso(e[i]), all_day: !!a[i], location: l[i] || '', calendar: cname });
+  var out = [], list = [], cals = Cal.calendars, names = safe(function(){ return cals.name(); }, []);
+  names.forEach(function(cname, ci){
+    var row = { name: cname, exported: calendarWanted(br, cname), events: 0, seconds: 0 };
+    list.push(row);
+    if (!row.exported) return;
+    var c0 = Date.now();
+    var q = cals[ci].events.whose({ _and: [ { startDate: { _lessThan: end } }, { endDate: { _greaterThan: start } } ] });
+    // One request for all fields (0.12.16 and older asked six times, and Calendar ran the search each time).
+    var props = safe(function(){ return q.properties(); }, null), evs = [];
+    if (props && props.length !== undefined && (!props.length || props[0].startDate !== undefined)) {   // else the six-request way
+      evs = props.map(function(p){ return { u: p.uid, t: p.summary, s: p.startDate, e: p.endDate, a: p.alldayEvent, l: p.location }; });
+    } else {
+      var t = safe(function(){ return q.summary(); }, []), s = safe(function(){ return q.startDate(); }, []);
+      var e = safe(function(){ return q.endDate(); }, []), a = safe(function(){ return q.alldayEvent(); }, []);
+      var l = safe(function(){ return q.location(); }, []), u = safe(function(){ return q.uid(); }, []);
+      for (var i = 0; i < t.length; i++) evs.push({ u: u[i], t: t[i], s: s[i], e: e[i], a: a[i], l: l[i] });
+    }
+    evs.forEach(function(x){
+      if (out.length < 200) out.push({ id: x.u || '', title: x.t || '', start: iso(x.s), end: iso(x.e), all_day: !!x.a, location: x.l || '', calendar: cname });
+    });
+    row.events = evs.length; row.seconds = Math.round((Date.now() - c0) / 100) / 10;
   });
   out.sort(function(x, y){ return String(x.start).localeCompare(String(y.start)); });
   writeJSON('calendar.json', { exported_at: iso(new Date()), source: 'apple-calendar', from: iso(start), to: iso(end), events: out,
     note: 'Repeating events that began before today may be missing; Apple Calendar scripting only lists their first date.' });
+  writeJSON('calendars.json', { exported_at: iso(new Date()), seconds: Math.round((Date.now() - t0) / 1000),
+    note: 'Leave calendars out with bridge.calendars (only these) or bridge.skip_calendars in app/config.json.', calendars: list });
+  var slow = list.filter(function(r){ return r.seconds >= 30; }).map(function(r){ return r.name + ' ' + Math.round(r.seconds) + ' s'; });
+  log('calendar: ' + list.filter(function(r){ return r.exported; }).length + ' of ' + list.length + ' calendars, ' + out.length +
+      ' events, ' + Math.round((Date.now() - t0) / 1000) + ' s' + (slow.length ? '; slowest: ' + slow.join(', ') : ''));
 }
 
 function run(argv){
@@ -158,11 +189,12 @@ function run(argv){
   B = DIR + '/bridge';
   $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(B, true, $(), null);
   var cfg = readJSON(DIR + '/app/config.json') || {}, br = cfg.bridge || {};
-  if (br.mail === 'apple') {
+  var only = (argv && argv[1]) ? String(argv[1]).split(',') : ['mail', 'calendar'];
+  if (br.mail === 'apple' && only.indexOf('mail') >= 0) {
     var Mail = Application('Mail');
     try { exportMail(Mail); } catch(e) { log('mail: ' + e); }
     try { processDrafts(Mail); } catch(e) { log('drafts: ' + e); }
   }
-  if (br.calendar === 'apple') { try { exportCalendar(); } catch(e) { log('calendar: ' + e); } }
+  if (br.calendar === 'apple' && only.indexOf('calendar') >= 0) { try { exportCalendar(br); } catch(e) { log('calendar: ' + e); } }
   return 'ok';
 }

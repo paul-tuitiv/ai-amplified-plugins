@@ -42,8 +42,11 @@ function writeText(p, t){ $(t).writeToFileAtomicallyEncodingError(p, true, $.NSU
 // after "rail page loaded", Apple Silicon, macOS 26.6.2; see D23). So the handler must be a real JS function.
 // A JS function handed to Objective-C needs a libffi closure (executable memory). On Apple Silicon that works:
 // 0.12.9 passed function(res, err){} here and ran for days on macOS 26.6.2. On Intel Macs with macOS 15
-// osascript could not get one and spun for ever (0.12.9 field report, ObjC.registerSubclass), so Intel keeps the
-// 0.12.11 behaviour ($()) until it is tested there. One shared function, made once, not one per call.
+// osascript could not get one and spun for ever (0.12.9 field report, ObjC.registerSubclass), so Intel gets no
+// function. On Intel (macOS 15.7.9, 0.12.10 field report, D27) the null block does not crash: WebKit's call to it
+// surfaces in the main loop as a TypeError "null is not an object (evaluating 'app.nextEventMatching…')", which
+// the loop counts and ignores (pageError). So Intel goes back to 0.12.10's null, the value tested there; $()
+// (0.12.11 to 0.12.16) never was. One shared function, made once, not one per call.
 // Which chip: asked once, from uname -m, the same way the app reads the dark-mode setting. 0.12.12 read
 // NSRunningApplication.executableArchitecture instead, and that said Intel on Paul's Apple Silicon Mac mini, so
 // the app took the Intel path and crashed as 0.12.11 did. Anything other than a clear "arm64" counts as Intel.
@@ -58,7 +61,7 @@ function cpuArm(){
 function cpuText(){ return (cpuArm() ? ', Apple Silicon' : ', Intel') + ' (' + CPU_RAW + ')'; }
 var JS_DONE = function(res, err){};
 function evalJS(view, code){
-  try { view.evaluateJavaScriptCompletionHandler(code, cpuArm() ? JS_DONE : $()); } catch(e) { log('page: ' + e); }
+  try { view.evaluateJavaScriptCompletionHandler(code, cpuArm() ? JS_DONE : null); } catch(e) { log('page: ' + e); }
 }
 function js(code){ if (ready) evalJS(web, code); }
 
@@ -230,21 +233,42 @@ function integrityCheck(atStart){
 }
 
 // ---------- bridge: Apple Mail / Calendar export, run in its own process so the rail never freezes ----------
-var bridgeTask = null, bridgeNext = 0;
+// How often each source is exported is set in app/config.json -> bridge (D27):
+//   "mail_every": 15         minutes between exports (default 15, at least 5)
+//   "calendar_every": "off"  only when a sweep asks for fresh data (it writes bridge/refresh-request)
+// A refresh request always exports every source that is switched on. Apple Calendar answers scripting slowly
+// when there are many calendars, so a long interval or "off" keeps Calendar free between sweeps.
+var bridgeTask = null, bridgeStart = 0, bridgeWhat = '', bridgeWhy = '', bridgeWaitLogged = false;
+var bridgeDue = { mail: 0, calendar: 0 };
+function everyMs(v){
+  if (v === 'off' || v === false || v === 0 || v === '0') return 0;
+  var n = parseFloat(v); if (!(n > 0)) n = 15;
+  return Math.max(5, n) * 60000;
+}
 function bridgeCheck(){
   var cfg = readJSON('app/config.json') || {}, br = cfg.bridge || {};
-  if (br.mail !== 'apple' && br.calendar !== 'apple') return;
-  if (bridgeTask && bridgeTask.isRunning) return;
-  var req = DIR + '/bridge/refresh-request', now = Date.now();
-  if (now < bridgeNext && !exists(req)) return;
-  if (exists(req)) $.NSFileManager.defaultManager.removeItemAtPathError(req, null);
-  bridgeNext = now + 15 * 60 * 1000;
+  var on = ['mail', 'calendar'].filter(function(k){ return br[k] === 'apple'; });
+  if (!on.length) return;
+  var req = DIR + '/bridge/refresh-request', asked = exists(req), now = Date.now();
+  if (bridgeTask) {
+    if (bridgeTask.isRunning) {
+      if (asked && !bridgeWaitLogged) { bridgeWaitLogged = true; log('bridge: a sweep asked for fresh data; it runs when the ' + bridgeWhat + ' export now running finishes'); }
+      return;
+    }
+    log('bridge: ' + bridgeWhat + ' export finished in ' + Math.round((now - bridgeStart) / 1000) + ' s (' + bridgeWhy + ')');
+    bridgeTask = null; bridgeWaitLogged = false;
+  }
+  var what = asked ? on : on.filter(function(k){ var ms = everyMs(br[k + '_every']); return ms > 0 && now >= bridgeDue[k]; });
+  if (!what.length) return;
+  if (asked) $.NSFileManager.defaultManager.removeItemAtPathError(req, null);
+  what.forEach(function(k){ var ms = everyMs(br[k + '_every']); bridgeDue[k] = ms ? now + ms : 0; });
   var script = DIR + '/app/bridge-mac.js'; if (!exists(script)) return;
   try {
     bridgeTask = $.NSTask.alloc.init;
     bridgeTask.setLaunchPath('/usr/bin/osascript');
-    bridgeTask.setArguments($(['-l', 'JavaScript', script, DIR]));
+    bridgeTask.setArguments($(['-l', 'JavaScript', script, DIR, what.join(',')]));
     bridgeTask.launch;
+    bridgeStart = now; bridgeWhat = what.join(' and '); bridgeWhy = asked ? 'a sweep asked' : 'scheduled';
   } catch(e) { log('bridge launch: ' + e); bridgeTask = null; }
 }
 
@@ -863,18 +887,42 @@ function tickAll(){
   try { if (!filesChanged()) return; tick(); pushDash(false); pushRail(false); } catch(e) { log('tick: ' + e); }
 }
 
-// The main loop, instead of NSApplication.run and NSTimer (both need callbacks): take each waiting mouse or
-// keyboard event and pass it on, waiting at most 40 ms for the next, then do whatever is due.
+// Take each waiting mouse or keyboard event and pass it on, waiting at most 40 ms for the next.
+var EV_MASK = null, EV_MODE = null;
+function pumpEvents(){
+  if (EV_MASK === null) { EV_MASK = (typeof $.NSEventMaskAny === 'number') ? $.NSEventMaskAny : 0xFFFFFFFF; EV_MODE = $.NSDefaultRunLoopMode; }
+  if (!app) app = $.NSApplication.sharedApplication;
+  try {
+    var ev = app.nextEventMatchingMaskUntilDateInModeDequeue(EV_MASK, $.NSDate.dateWithTimeIntervalSinceNow(0.04), EV_MODE, true);
+    while (ev && !ev.isNil()) {
+      app.sendEvent(ev);
+      ev = app.nextEventMatchingMaskUntilDateInModeDequeue(EV_MASK, $.NSDate.distantPast, EV_MODE, true);
+    }
+  } catch(e) { pageError(e); }
+}
+// On Intel, WebKit calling the null "no reply wanted" handler (see evalJS) throws here, once per page update.
+// Harmless: the event loop carries on. Logged once with the reason, then as a count each hour (D27).
+// Anything else is logged at most every 10 seconds.
+var pageErrN = 0, pageErrSince = 0, pageErrNoted = false, otherErrAt = 0;
+function pageError(e){
+  var s = String(e), now = Date.now();
+  if (/(null|undefined) is not an object/.test(s) && !cpuArm()) {
+    if (!pageErrNoted) { pageErrNoted = true; pageErrSince = now; log('events: ' + s + ' (WebKit calling the empty reply handler on an Intel Mac; harmless, counted hourly from now on)'); return; }
+    pageErrN++;
+    if (now - pageErrSince >= 3600000) { log('events: ' + pageErrN + ' harmless reply-handler errors in the last hour'); pageErrN = 0; pageErrSince = now; }
+    return;
+  }
+  if (now - otherErrAt > 10000) { otherErrAt = now; log('events: ' + s); }
+  try { $.NSThread.sleepForTimeInterval(0.02); } catch(e2) {}
+}
+
+// The main loop, instead of NSApplication.run and NSTimer (both need callbacks): pass on waiting events, then do
+// whatever is due. Events have their own error handling, so a failed event never skips the rail or the tick.
 function mainLoop(){
-  var mask = (typeof $.NSEventMaskAny === 'number') ? $.NSEventMaskAny : 0xFFFFFFFF;
-  var mode = $.NSDefaultRunLoopMode, nextTick = Date.now() + POLL * 1000, nextHit = 0, errs = 0;
+  var nextTick = Date.now() + POLL * 1000, nextHit = 0, errs = 0;
   while (!quitting) {
+    pumpEvents();
     try {
-      var ev = app.nextEventMatchingMaskUntilDateInModeDequeue(mask, $.NSDate.dateWithTimeIntervalSinceNow(0.04), mode, true);
-      while (ev && !ev.isNil()) {
-        app.sendEvent(ev);
-        ev = app.nextEventMatchingMaskUntilDateInModeDequeue(mask, $.NSDate.distantPast, mode, true);
-      }
       var now = Date.now();
       pollPages();
       if (now >= nextHit) { nextHit = now + 80; try { hitTest(); } catch(e) {} }
@@ -919,11 +967,9 @@ function checkRun(){
   // evaluateJavaScript are exercised the way the running app uses them (0.12.10 crashed only from here on).
   // Read-only: no tick, no change files, no state written. If the app crashes here, Diagnose reports the exit code.
   log('check: rail page loaded; running the main loop for 10 seconds ...');
-  var mask = (typeof $.NSEventMaskAny === 'number') ? $.NSEventMaskAny : 0xFFFFFFFF, mode = $.NSDefaultRunLoopMode;
   var stop = Date.now() + 10000, nextPush = 0, pushes = 0;
   while (Date.now() < stop) {
-    var ev = app.nextEventMatchingMaskUntilDateInModeDequeue(mask, $.NSDate.dateWithTimeIntervalSinceNow(0.04), mode, true);
-    while (ev && !ev.isNil()) { app.sendEvent(ev); ev = app.nextEventMatchingMaskUntilDateInModeDequeue(mask, $.NSDate.distantPast, mode, true); }
+    pumpEvents();
     pollPages();
     if (Date.now() >= nextPush) { nextPush = Date.now() + 1000; pushRail(true); pushes++; }
   }

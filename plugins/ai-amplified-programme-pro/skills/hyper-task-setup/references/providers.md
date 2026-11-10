@@ -17,7 +17,9 @@ never by hand in a person's files.
 ## How the local bridge works (apple-mail, apple-calendar, outlook-desktop)
 
 The Hyper Task app runs a small exporter (`app/bridge-mac.js` or `app/bridge-outlook.ps1`) every
-15 minutes and whenever the sweep writes `bridge/refresh-request`. It writes:
+15 minutes and whenever the sweep writes `bridge/refresh-request`. On a Mac (0.12.17+) the interval is set per
+source in `app/config.json` → `bridge` (`"mail_every"`, `"calendar_every"`: minutes or `"off"`), and
+`"calendars"` / `"skip_calendars"` choose which Apple calendars are read (see SKILL.md step 4). It writes:
 
 - `bridge/mail-inbox.json` — `{exported_at, source, days, messages:[{id, from_name, from, to, subject, date, unread, body}]}`
 - `bridge/mail-sent.json` — the 15 most recent sent messages, for matching the person's voice
