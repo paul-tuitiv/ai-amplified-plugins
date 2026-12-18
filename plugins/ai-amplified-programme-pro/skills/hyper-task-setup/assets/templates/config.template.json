@@ -5,7 +5,6 @@
   "brand": {{RAIL_BRAND_JSON}},
   "people": {"enabled": false, "label": "People"},
   "areas": {{AREAS_JSON_WITH_ICONS}},
-  "bridge": {{BRIDGE_JSON}},
   "calendar_url": "{{CALENDAR_URL}}",
   "dashboard": ""
 }

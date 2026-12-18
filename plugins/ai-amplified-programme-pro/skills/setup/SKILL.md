@@ -4,8 +4,10 @@ description: >
   Initialise the AI Amplified Programme workspace — create the folder structure,
   write or append the CLAUDE.md instructions, stamp and place the licence Terms, and
   confirm everything is ready. Run this once when first installing the plugin into a
-  new project. Use this skill whenever the user says "set up my workspace",
-  "initialise the programme", "set up AI Amplified", "create the folder structure", or any
+  new project, and again on a new computer or after moving from another AI tool: it finds
+  the existing programme folder and picks up where the user left off. Use this skill whenever the user says "set up my workspace",
+  "initialise the programme", "set up AI Amplified", "create the folder structure",
+  "I'm on a new computer", "I've moved from ChatGPT", or any
   request to scaffold or bootstrap the AI Amplified Programme environment. Safe
   to re-run — it will not overwrite existing context files, an existing CLAUDE.md, or
   an already-stamped Terms file.
@@ -84,6 +86,91 @@ Follow these steps exactly, in order.
 
 ---
 
+### Step 1b — Look for an existing programme
+
+Users move between computers and between AI tools. Their programme lives in one folder,
+usually inside cloud storage (Dropbox, Google Drive, iCloud Drive or OneDrive), so it can
+follow them. Before creating anything, find out whether this user already has a programme.
+**The worst outcome is a returning user getting a second, empty programme on a new computer
+while their real one sits unused in their cloud storage.**
+
+This plugin writes **programme format 1** (see "Write the format version" in Step 2).
+
+#### 1. Check the connected folder
+
+You can only see folders the user has connected. Look in this order:
+
+- `AI-Amplified-Programme/` at the workspace root. (An `AI-Amplified-Exec-Programme/`
+  folder counts too; Step 2 renames it.)
+- If not there, one to three levels down, in case the user connected their whole Dropbox
+  or Google Drive: `find . -maxdepth 3 -type d -name "AI-Amplified-Programme" -not -path "*/archive/*"`.
+  If you find one, tell the user where it is and ask them to connect **the folder that
+  contains it** for this and future sessions, then continue in that folder.
+- If the workspace root itself contains `context/`, `hyper-task/` or `command centre/` and is
+  named `AI-Amplified-Programme`, the user has connected the programme folder itself. Ask them
+  to connect **the folder above it** instead, and wait. (Scheduled sweeps attach the inner
+  folder; setup and everyday sessions use the one above.)
+
+#### 2. If you found a programme: check its format version
+
+Read `AI-Amplified-Programme/programme-version.json`:
+
+- **No file, but the folder has `context/`:** a programme from before format versioning.
+  Treat it as format 1. Step 2 writes the file.
+- **Format 1 (same as this plugin):** carry on.
+- **Lower than 1:** cannot happen yet. When the format moves on, this is where the upgrade
+  steps go.
+- **Higher than 1:** the folder was last written by a newer version of the programme, in
+  Claude or in another AI tool. **Do not write anything.** Tell the user:
+  > "Your programme was last used with a newer version of AI Amplified than the one
+  > installed here. Please install the latest plugin before we continue, so nothing gets
+  > written in an older format."
+  Then stop the skill.
+
+Then tell the user in one or two lines what you found, for example:
+
+> "Found your programme in Dropbox. Your context, objectives and tasks are all here, last
+> updated on 14 November. I'll pick up where you left off: nothing will be overwritten."
+
+Read the dates from the files themselves (`context/refresh-state.json`, file modification
+times). Track `returning = true` for Steps 5b and 6. Continue with Step 2, which only fills
+gaps.
+
+#### 3. If you found nothing: ask before creating
+
+Use `AskUserQuestion`:
+
+- **Question:** "Have you used AI Amplified before, on another computer or in another AI tool?"
+- **"Yes, I have a programme"**: "Connect the folder it's in and I'll pick it up."
+- **"No, I'm new"**: "I'll create a new programme here."
+
+**If yes:** help them find it. You can see the names of folders on the computer but not
+their contents until the user grants access. Look for cloud storage in the usual places:
+
+- Mac: `~/Library/CloudStorage/` (Dropbox, Google Drive, OneDrive), `~/Dropbox`,
+  `~/Library/Mobile Documents/com~apple~CloudDocs` (iCloud Drive)
+- Windows: `C:\Users\<name>\Dropbox`, `C:\Users\<name>\OneDrive`, the `G:` drive (Google Drive)
+
+If you spot one, ask "Is your programme in your Dropbox?" (or whichever you found) and
+request access to it with this session's folder-access tool. If this session has no such
+tool, ask the user to click **Add folder** in the Claude desktop app and choose the folder
+that contains `AI-Amplified-Programme`. When it's connected, go back to check 1.
+
+If they can't find it, offer to start fresh and tell them they can merge later: never
+create a new programme in a folder that might be their old one.
+
+**If no:** check where the workspace is. If its path shows it is not inside cloud storage
+(no `Dropbox`, `CloudStorage`, `Google Drive`, `OneDrive` or `Mobile Documents` in the path),
+say in one line:
+
+> "Tip: if you keep this folder inside Dropbox, Google Drive, iCloud or OneDrive, your
+> programme will be on every computer you use, and in other AI tools too. Keep it
+> 'available offline' so the files are always on the computer."
+
+Don't block on it. Track `returning = false` and continue with Step 2.
+
+---
+
 ### Step 2 — Create the folder structure
 
 **Migration from the old programme name (do this first).** The programme was previously called the "AI Amplified Exec Programme" and older workspaces use an `AI-Amplified-Exec-Programme/` folder. This step moves a folder that may contain the user's irreplaceable context files, so it is governed by one hard rule:
@@ -127,6 +214,24 @@ already exists in a workspace; just stop creating new ones.)
 **Track the result for each folder** — whether it was newly created or already existed. You will need this for the completion screen.
 
 `Programme Setup/` was already created in Step 1; do not include it in the tracked folder list shown on the completion screen.
+
+#### Write the format version
+
+Create `AI-Amplified-Programme/programme-version.json` if it does not exist. If it exists
+with format 1, update only `last_written_by` and `updated`. Never lower the format number.
+
+```json
+{
+  "format": 1,
+  "last_written_by": "AI Amplified Programme plugin for Claude, v<plugin version>",
+  "updated": "<YYYY-MM-DD>"
+}
+```
+
+This file tells any version of the programme, in Claude or another AI tool, which file
+layout the folder uses. Bump `format` only when a release changes the layout in a way an
+older version would get wrong (new required files, renamed folders, changed data fields),
+and add the upgrade steps to Step 1b at the same time.
 
 #### Seed the output categories
 
@@ -305,6 +410,30 @@ Generate the completion summary page using the bundled script.
 
 ---
 
+### Step 5b — What to set up again (returning users only)
+
+Skip this step if `returning` is false.
+
+Some things live in the AI tool or on the computer, not in the programme folder, so they
+don't move with it. Approved email senders, context, objectives, tasks, habits and people
+**are** in the folder and need nothing. Show a short checklist, including only the lines
+that apply:
+
+> Your programme has come across. A few things need setting up on this computer:
+> - Connect your email and calendar in Claude
+> - Install the Hyper Task app on this computer (Pro, if `AI-Amplified-Programme/hyper-task/` exists)
+> - Recreate your scheduled sweeps and attach the `AI-Amplified-Programme` folder to them (Pro, if Hyper Task is used)
+
+Then offer to do them with the user, one at a time. For the Hyper Task lines, run the
+`hyper-task-setup` skill (its "Another computer" mode installs the same Hyper Task app from its
+link in their Claude account, and recreates the scheduled task on this computer). Don't re-run any capture interviews: the context is already there.
+
+Remind the user, in one line, that the old computer may still have scheduled sweeps running.
+If they've stopped using it, they should switch those off so two computers don't sweep the
+same inbox.
+
+---
+
 ### Step 6 — Generate the command centre
 
 The command centre (`AI-Amplified-Programme/command centre/command-center.html`) is the leader's single live dashboard — tasks, objectives, risks, and a Programme Map tab showing every skill and context doc with status pulled from the actual filesystem. It replaces the deprecated standalone programme map. Generate it now so it's there from day one and re-openable later via the `command-centre` skill (triggered by "hello", "where am I", "show me my programme", "open my command centre", etc.).
@@ -319,7 +448,10 @@ On first run the script creates `command-centre-data.json` (empty) and writes `<
 
 Do **not** generate `ai-amplified-map.html` — the standalone programme map is deprecated.
 
-**Pro edition** (the `hyper-task` skill is installed): after the completion screen, ask one question:
+**Pro edition, returning user** (`returning` is true and `AI-Amplified-Programme/hyper-task/` exists):
+skip the question below. Step 5b already offered to install Hyper Task on this computer.
+
+**Pro edition, everyone else** (the `hyper-task` skill is installed): after the completion screen, ask one question:
 set up **Hyper Task** now (the desktop rail, their task list and the live Command Centre on their Mac or
 Windows PC, about 10 minutes) or later. If now, run the hyper-task-setup skill straight away; its folder
 goes inside this programme folder. If later, tell them to say "set up Hyper Task" when ready. Either way,
@@ -338,6 +470,8 @@ This skill is idempotent:
 - The Terms file is only stamped once — an existing stamped copy is never overwritten.
 - No context files are ever touched by this skill.
 - The welcome screen is skipped if the user indicates they've already seen it.
+- Step 1b finds an existing programme before anything is created, and refuses to write to a folder whose `programme-version.json` is newer than this plugin understands.
+- `programme-version.json` is only created when absent; an existing one only has its `last_written_by` and `updated` fields refreshed, and its format number is never lowered.
 
 ## Script reference
 

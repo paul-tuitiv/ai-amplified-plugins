@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyper Task</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "overlay", "notifications", "menu-bar"]}</script>
+<style>
+/* VOICE: calm, exact; a working tool and its settings sheet.
+   IDEA: the Hyper Task rail on the screen edge; the Command Centre slides out of it.
+   PICTURE: in app mode the rail and dashboard pages themselves; in setup, one column with live status lights.
+   COLOUR and TYPE: Tuitiv ink #0B132B, white, warm accent #E8670F; system UI type to match the rail.
+   LAYOUT: setup = one calm column; app = rail column right, dashboard panel to its left. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#121521);--ink:light-dark(#0B132B,#F1F3F6);--mute:light-dark(#5b6275,#a6acbd);--card:light-dark(#fff,#1b2033);--line:light-dark(#e2e3e8,#2c3247);--acc:#E8670F;--ok:#2f8f4e;--bad:#d6312b;--warn:#b7791f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;background:#0B132B;color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.drag{-webkit-app-region:drag;app-region:drag;height:36px}
+.sheet{max-width:640px;margin:0 auto;padding:4px 28px 40px}
+h1{font-size:32px;line-height:1.05;margin:6px 0 10px;text-wrap:balance}
+h2{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.kv:last-child{border:0}
+.st{white-space:nowrap;font-weight:600}.st.granted,.st.ok{color:var(--ok)}.st.denied,.st.unavailable,.st.bad{color:var(--bad)}.st.prompt,.st.warn{color:var(--warn)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#msg{min-height:22px;font-size:14px;color:var(--mute);margin-top:10px}
+/* phone view */
+#mobile{display:none;max-width:560px;margin:0 auto;padding:18px 18px 60px}
+html.phone #mobile{display:block}html.phone .sheet{display:none}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0 2px}
+.mhead h1{font-size:34px;margin:0}
+.fresh{font-size:14px;color:var(--mute);margin:0 0 18px}
+.fresh.old{color:var(--warn)}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px;margin:0 0 14px}
+.mcard h2{font-size:15px;margin:12px 0 4px;color:var(--mute);font-weight:600}
+.ev{display:grid;grid-template-columns:4.2em 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.ev:first-of-type{border-top:0}.ev b{font-variant-numeric:tabular-nums;white-space:nowrap}.ev .clash{color:var(--bad);font-size:13px}
+.tk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.tk:first-of-type{border-top:0}
+.tick{flex:none;width:30px;height:30px;min-height:0;padding:0;border-radius:15px;border:2px solid var(--mute);background:transparent;color:transparent;display:grid;place-items:center;margin-top:1px}
+.tick.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.tk .t{font-size:17px;line-height:1.35}.tk.done .t{text-decoration:line-through;color:var(--mute)}
+.tk .m{font-size:13px;color:var(--mute)}
+.pri{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:0 6px;margin-right:6px}
+.pri.urgent{background:rgba(214,49,43,.14);color:var(--bad)}.pri.high{background:rgba(183,121,31,.16);color:var(--warn)}
+.empty{color:var(--mute);padding:10px 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0B132B;color:#fff;border-radius:12px;padding:10px 14px;display:none;gap:14px;align-items:center;font-size:15px;max-width:92vw}
+#toast.show{display:flex}#toast button{min-height:36px;background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;padding:0 12px}
+/* app mode */
+#app{display:none}
+html.app,html.app body{background:transparent;overflow:hidden;height:100%}
+html.app .sheet{display:none}
+html.app #app{display:block}
+#railf{position:fixed;top:0;right:0;width:390px;height:100%;border:0;background:transparent;color-scheme:normal!important}
+html.dash #railf{clip-path:inset(0 0 0 var(--clip,300px))}
+#dash{position:fixed;top:12px;height:var(--dh,calc(100% - 24px));left:12px;right:var(--dr,140px);display:none;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 24px 60px -18px rgba(11,19,43,.45),0 2px 8px rgba(11,19,43,.12)}
+html.dash #dash{display:block}
+#dashf{width:100%;height:100%;border:0;display:block}
+#dclose{position:fixed;top:18px;right:calc(var(--dr,140px) - 50px);width:40px;height:40px;min-height:0;padding:0;border-radius:20px;display:none;place-items:center;background:#0B132B;color:#fff;font-size:22px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+html.dash #dclose{display:grid}
+.grip{position:absolute;z-index:2;touch-action:none}
+#dgrip{top:0;bottom:16px;left:0;width:10px;cursor:ew-resize}
+#dgripb{left:16px;right:0;bottom:0;height:10px;cursor:ns-resize}
+#dgripc{left:0;bottom:0;width:16px;height:16px;cursor:nesw-resize}
+#dgrip::after{content:"";position:absolute;left:3px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:rgba(11,19,43,.28)}
+#dgripb::after{content:"";position:absolute;bottom:3px;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:rgba(11,19,43,.28)}
+@media (prefers-reduced-motion:no-preference){html.dash #dash{animation:slide .22s cubic-bezier(.2,.8,.2,1)}@keyframes slide{from{opacity:0;transform:translateX(40px)}}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="drag"></div>
+  <h1>Hyper Task</h1>
+  <p class="mute" id="lede">The rail on your screen edge and the Command Centre, as one app. Your tasks stay in your programme folder.</p>
+  <div id="noapp" class="card" hidden>
+    <p><b>This only works as an installed app.</b> Use the menu next to the artifact's title in the Claude desktop app and choose Install as app, then open it from its own icon.</p>
+    <div class="row"><button id="install" hidden>Install as app</button></div>
+    <p class="small mute" id="istate"></p>
+  </div>
+  <div id="setup" hidden>
+    <h2>1. Permissions</h2>
+    <div class="card" id="perms"></div>
+    <div class="row" style="margin-top:10px"><button id="allow">Allow access</button><button class="ghost" id="permcheck">Check again</button><button class="ghost" id="permmanage" hidden>Open permissions</button></div>
+    <div class="card small" id="permwhy" style="margin-top:10px" hidden></div>
+    <p class="small mute" style="margin-top:8px">Full access lets Hyper Task read and save your task files. It is needed before it can find your folder.</p>
+    <h2>2. Your programme folder</h2>
+    <p class="small mute">The folder called AI-Amplified-Programme, with hyper-task inside it. Choosing the folder it sits in works too.</p>
+    <div class="row"><button id="choose">Choose folder…</button><button class="ghost" id="find">Find it for me</button></div>
+    <div class="row" style="margin-top:10px"><input id="folder" placeholder="Or type the path, e.g. ~/Documents/AI-Amplified-Programme" aria-label="Programme folder"></div>
+    <p class="small mute" id="found" style="margin-top:6px"></p>
+    <h2>3. The earlier Hyper Task app</h2>
+    <div class="card"><div class="kv"><span>Earlier app (rail and dashboard)</span><span class="st" id="oldst">not checked</span></div></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="oldcheck">Check again</button><button class="ghost" id="oldstop" hidden>Stop the earlier app</button></div>
+    <p class="small mute" style="margin-top:8px">Only for people who had the earlier Hyper Task app. Only one app may save your tasks, so the earlier one has to stop. Stopping it also stops it starting at login. If you never had it, this shows stopped and you can carry on.</p>
+    <h2>4. Start</h2>
+    <div class="row"><button id="start">Allow and start Hyper Task</button></div>
+    <div id="msg" role="status"></div>
+    <h2>5. Your phone</h2>
+    <div class="card"><label class="kv" style="cursor:pointer"><span>Show my open tasks and today's calendar on my phone</span><input type="checkbox" id="phoneon" style="width:22px;min-height:22px"></label></div>
+    <p class="small mute" style="margin-top:8px">When this is on, Hyper Task keeps a copy of your open tasks (titles, status, priority, dates; no notes or links) and today's calendar in this app's private storage on claude.ai, so you can see and tick them off on your phone. Open this app's link in the Claude app on your phone. Turning it off deletes the copy.</p>
+    <p class="small" id="phonemsg"></p>
+    <h2>Starting with your computer</h2>
+    <p class="small" id="loginhelp">Mac: right-click this app's Dock icon, choose Options, then Open at Login.</p>
+    <div class="row"><button class="ghost" id="winstart" hidden>Start with Windows</button><span class="small mute" id="winmsg"></span></div>
+    <p class="small mute" style="margin-top:18px" id="ver"></p>
+  </div>
+</div>
+
+<div id="mobile">
+  <div class="mhead"><h1>Today</h1><span class="mute" id="mdate"></span></div>
+  <p class="fresh" id="mfresh">Loading…</p>
+  <div class="mcard" id="msched"></div>
+  <div class="mcard" id="mtasks"></div>
+  <p class="small mute">Ticks are saved by Hyper Task on your computer the next time it's running. Only your open tasks and today's calendar are shown here: no notes, emails, people or money.</p>
+</div>
+<div id="toast" role="status"><span id="toastmsg"></span><button id="toastundo">Undo</button></div>
+<div id="app">
+  <div id="dash"><iframe id="dashf" title="Command Centre"></iframe>
+    <div class="grip" id="dgrip" title="Drag to resize. Double-click for the standard size."></div>
+    <div class="grip" id="dgripb" title="Drag to resize. Double-click for the full height."></div>
+    <div class="grip" id="dgripc" title="Drag to resize."></div></div>
+  <button id="dclose" title="Close the Command Centre (Esc)" aria-label="Close the Command Centre">×</button>
+  <iframe id="railf" title="Hyper Task rail"></iframe>
+</div>
+
+<script type="module">
+{
+const VERSION = "artifact 0.3.1";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const PERMS = ["full-access", "overlay", "notifications", "menu-bar"];
+const COL = 390;                                   // the rail page's own column, as in the native apps
+const APP_OPTS = { frame: false, dragHeight: 0, transparent: true, alwaysOnTop: true, hasShadow: false, resizable: false, maximizable: false, fullscreenable: false, width: COL, height: 700 };
+const SETUP_OPTS = { titleBarStyle: "hiddenInset", dragHeight: 36, width: 660, height: 820 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const desktop = await claude.use("desktop");
+$("ver").textContent = "Hyper Task " + VERSION;
+$("folder").value = LS.get("folder") || "";
+
+
+function drawTray() {                                  // the menu bar icon: a little rail capsule with three dots
+  const c = document.createElement("canvas"); c.width = c.height = 36; const g = c.getContext("2d");
+  g.strokeStyle = "#000"; g.lineWidth = 3; g.beginPath(); g.roundRect(11, 3, 14, 30, 7); g.stroke();
+  g.fillStyle = "#000"; [11, 18, 25].forEach((y) => { g.beginPath(); g.arc(18, y, 2.6, 0, 7); g.fill(); });
+  return c.toDataURL("image/png");
+}
+function drawAppIcon() {                               // Dock / app icon: the rail on a navy tile, one alert dot
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 16, 0, 240); bg.addColorStop(0, "#1A2547"); bg.addColorStop(1, "#0B132B");
+  g.fillStyle = bg; g.beginPath(); g.roundRect(16, 16, 224, 224, 52); g.fill();
+  g.fillStyle = "rgba(255,255,255,.16)"; g.beginPath(); g.roundRect(48, 70, 84, 116, 16); g.fill();     // the panel beside the rail
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 9; g.lineCap = "round";
+  [[64, 98, 116], [64, 128, 116], [64, 158, 98]].forEach(([x, y, x2]) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y); g.stroke(); });
+  g.fillStyle = "#fff"; g.beginPath(); g.roundRect(152, 44, 52, 168, 26); g.fill();                       // the rail
+  g.fillStyle = "#E8670F"; g.beginPath(); g.arc(178, 82, 12, 0, 7); g.fill();
+  g.fillStyle = "#0B132B"; [128, 172].forEach((y) => { g.beginPath(); g.arc(178, y, 9, 0, 7); g.fill(); });
+  return c.toDataURL("image/png");
+}
+function drawIcon(n, tray) {
+  const c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"), k = n / 256;
+  if (!tray) { g.fillStyle = "#0B132B"; g.beginPath(); g.roundRect(16 * k, 16 * k, 224 * k, 224 * k, 52 * k); g.fill(); }
+  g.strokeStyle = tray ? "#000" : "#fff"; g.lineWidth = (tray ? 24 : 18) * k; g.lineCap = "round";
+  [[72, 92, 184], [72, 128, 184], [72, 164, 140]].forEach(([x, y, x2]) => { g.beginPath(); g.moveTo(x * k, y * k); g.lineTo(x2 * k, y * k); g.stroke(); });
+  if (!tray) { g.fillStyle = "#E8670F"; g.beginPath(); g.arc(184 * k, 172 * k, 18 * k, 0, 7); g.fill(); }
+  return c.toDataURL("image/png");
+}
+
+// ================= platform helpers =================
+let PLAT = "";
+async function platform() { if (!PLAT) PLAT = await desktop.os.platform().catch(() => ""); return PLAT; }
+async function absPath(p) { if (!p.startsWith("~")) return p; const h = await desktop.os.homedir(); return h + p.slice(1); }
+function run(cmd, args, input, ms = 30000) {                     // a program with arguments, no shell; resolves {code, out}
+  return new Promise((resolve) => {
+    let out = "", done = false; const fin = (code) => { if (!done) { done = true; resolve({ code, out }); } };
+    try {
+      const cp = desktop.childProcess.spawn(cmd, args);
+      cp.stdout.on("data", (d) => { out += d; }); cp.stderr.on("data", (d) => { out += d; });
+      cp.on("exit", (code) => fin(code)); cp.on("error", (e) => { out += String(e.message); fin(-1); });
+      if (input != null) cp.stdin.write(input).then(() => cp.stdin.end()).catch(() => {});
+      setTimeout(() => { cp.kill().catch(() => {}); fin(-2); }, ms);
+    } catch (e) { out = String(e.message); fin(-1); }
+  });
+}
+async function openURL(url) {
+  if (!/^(https?:|mailto:|message:)/i.test(String(url))) return;
+  if ((await platform()) === "win32") await run("rundll32", ["url.dll,FileProtocolHandler", url]);
+  else await run("/usr/bin/open", [url]);
+}
+
+// ================= old app: find it, stop it =================
+async function oldAppRunning() {
+  if ((await platform()) === "win32") {
+    const r = await run("powershell", ["-NoProfile", "-Command", "(Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { $_.CommandLine -like '*\\app\\hypertask.ps1*' } | Measure-Object).Count"]);
+    return r.code === 0 ? (parseInt(r.out, 10) > 0) : null;
+  }
+  const r = await run("/usr/bin/pgrep", ["-f", "app/hypertask.js"]);
+  return r.code === 0 ? true : r.code === 1 ? false : null;
+}
+async function stopOldApp(prog) {
+  const dir = await absPath(prog + "/hyper-task");
+  if ((await platform()) === "win32") return run("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", dir.replace(/\//g, "\\") + "\\app\\stop.ps1"]);
+  return run("/bin/bash", [dir + "/Stop Hyper Task.command"]);
+}
+
+// ================= Windows start-up =================
+const START_MENU = "~/AppData/Roaming/Microsoft/Windows/Start Menu/Programs", STARTUP = START_MENU + "/Startup";
+async function findShortcut() {
+  const want = document.title.toLowerCase();
+  const walk = async (dir, depth) => {
+    for (const e of await desktop.fs.readdir(dir).catch(() => [])) {
+      const p = `${dir}/${e.name}`;
+      if (e.isFile && /\.lnk$/i.test(e.name) && e.name.toLowerCase().startsWith(want) && !dir.endsWith("/Startup")) return p;
+      if (e.isDirectory && depth < 3 && e.name !== "Startup") { const r = await walk(p, depth + 1); if (r) return r; }
+    }
+    return null;
+  };
+  return (await walk(START_MENU, 0)) || (await walk("~/Desktop", 0));
+}
+async function startupOn() { return (await desktop.fs.readdir(STARTUP).catch(() => [])).some((e) => e.name.toLowerCase().startsWith(document.title.toLowerCase())); }
+async function addToStartup() {
+  const lnk = await findShortcut();
+  if (!lnk) return "Couldn't find this app's shortcut. Press Win+R, type shell:startup, and drag the app's shortcut from the Start menu into that folder.";
+  await desktop.fs.copyFile(lnk, `${STARTUP}/${lnk.split("/").pop()}`);
+  return "Done. Hyper Task will start when you sign in to Windows.";
+}
+
+// ================= setup window =================
+const PERM_LABEL = { "full-access": "Full access (read and save your files)", overlay: "Floating rail", notifications: "Notifications", "menu-bar": (navigator.userAgent.includes("Windows") ? "Tray icon" : "Menu bar icon") };
+const WHY_FULL_UNAVAILABLE = [
+  "Claude won't give this app full access on this computer yet. It is usually one of these, most likely first:",
+  "• A different organisation is selected in the Claude desktop app from the one this app was installed under. Switch organisation in Claude (your name, bottom left), then press Check again.",
+  "• Your organisation is on a Team or Enterprise plan and an admin hasn't turned on full access for the organisation's own installed apps. Ask your Claude admin to allow it in the organisation's settings.",
+  "• That setting was turned on, but Claude hasn't been fully quit since. Quit Claude completely (Cmd+Q on a Mac, or Exit from the tray icon on Windows), open it again, then open Hyper Task.",
+  "• Hyper Task was set up from a different Claude account or organisation. It must be set up from your own account, in your own organisation. Ask Claude in a session on this computer to \"check Hyper Task\".",
+  "• Claude is still signing in. Wait a few seconds and press Check again.",
+];
+async function showPerms() {
+  const s = await desktop.permissions.state().catch(() => ({}));
+  $("perms").innerHTML = PERMS.map((p) => `<div class="kv"><span>${esc(PERM_LABEL[p] || p)}</span><span class="st ${esc(s[p])}">${esc(s[p] === "prompt" ? "not asked yet" : (s[p] || "unknown"))}</span></div>`).join("");
+  const lines = [], fa = s["full-access"];
+  if (fa === "unavailable") lines.push(...WHY_FULL_UNAVAILABLE);
+  else if (fa === "denied") lines.push("Full access was turned down earlier. Press Open permissions and allow it.");
+  else if (fa === "prompt") lines.push("Full access hasn't been asked for yet. Press Allow access.");
+  for (const p of PERMS.slice(1)) {
+    if (s[p] === "denied") lines.push(`${PERM_LABEL[p]} was turned down earlier. Press Open permissions and allow it.`);
+    else if (s[p] === "unavailable" && fa !== "unavailable") lines.push(`${PERM_LABEL[p]} is turned off for you or on this computer, so Hyper Task will work without it.`);
+  }
+  $("permwhy").hidden = !lines.length;
+  $("permwhy").innerHTML = lines.map((l) => `<p style="margin:4px 0">${esc(l)}</p>`).join("");
+  $("allow").hidden = !PERMS.some((p) => s[p] === "prompt");
+  $("permmanage").hidden = !PERMS.some((p) => s[p] === "denied");
+  return s;
+}
+let permPoll = 0;
+function pollPerms() {                              // "unavailable" can be temporary (signing in, another organisation selected)
+  if (permPoll) return;
+  let n = 0;
+  permPoll = setInterval(async () => {
+    const s = await showPerms();
+    if (s["full-access"] !== "unavailable" || ++n > 24) { clearInterval(permPoll); permPoll = 0; }
+  }, 5000);
+}
+
+// ================= the programme folder =================
+function normFolder(p) {                            // ~\AI Projects\X\  ->  ~/AI Projects/X
+  p = String(p || "").trim().replace(/^["']+|["']+$/g, "").replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/\/+$/, "");
+  return p === "~" ? "~" : p;
+}
+async function resolveProg(p) {                     // accepts the programme folder, the folder it sits in, or its hyper-task folder
+  p = normFolder(p); if (!p) return null;
+  const ok = (q) => desktop.fs.exists(q + "/hyper-task/tasks.json").catch(() => false);
+  if (/\/hyper-task$/i.test(p) && await ok(p.replace(/\/hyper-task$/i, ""))) return p.replace(/\/hyper-task$/i, "");
+  if (await ok(p)) return p;
+  if (await ok(p + "/AI-Amplified-Programme")) return p + "/AI-Amplified-Programme";
+  return null;
+}
+async function needFullAccess(out) {
+  const s = await desktop.permissions.state("full-access").catch(() => "unknown");
+  if (s === "granted") return true;
+  out.textContent = s === "unavailable" ? "Full access is unavailable (see step 1), so Hyper Task can't look in your folders yet." : "Allow full access first (step 1). Hyper Task can't look in your folders without it.";
+  return false;
+}
+async function chooseFolder() {
+  const out = $("found");
+  if (!(await needFullAccess(out))) return;
+  out.textContent = "A folder window has opened. Choose your AI-Amplified-Programme folder.";
+  let r;
+  if ((await platform()) === "win32") {
+    r = await run("powershell", ["-NoProfile", "-STA", "-Command",
+      "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form -Property @{TopMost = $true}; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose your AI-Amplified-Programme folder'; $d.SelectedPath = [Environment]::GetFolderPath('UserProfile'); if ($d.ShowDialog($f) -eq 'OK') { $d.SelectedPath }"], null, 600000);
+  } else {
+    r = await run("/usr/bin/osascript", ["-e", 'POSIX path of (choose folder with prompt "Choose your AI-Amplified-Programme folder" default location (path to home folder))'], null, 600000);
+  }
+  const picked = (r.out || "").trim().split(/\r?\n/).pop();
+  if (r.code !== 0 || !picked) { out.textContent = r.code === -2 ? "The folder window timed out." : "No folder chosen."; return; }
+  const prog = await resolveProg(picked);
+  if (prog) { $("folder").value = prog; out.textContent = "Found it."; }
+  else { $("folder").value = normFolder(picked); out.textContent = "That folder has no hyper-task/tasks.json in it, or in an AI-Amplified-Programme folder inside it. Choose the folder called AI-Amplified-Programme."; }
+}
+async function showOld() {
+  const r = await oldAppRunning();
+  $("oldst").textContent = r === true ? "running" : r === false ? "stopped" : "couldn't check";
+  $("oldst").className = "st " + (r === true ? "bad" : r === false ? "ok" : "warn");
+  $("oldstop").hidden = r !== true;
+  return r;
+}
+async function startSetup() {
+  $("setup").hidden = false;
+  await desktop.window.setOptions(SETUP_OPTS).catch(() => {});
+  const s = await showPerms();
+  const win = (await platform()) === "win32";
+  $("loginhelp").textContent = win ? "Windows: press Start with Windows once Hyper Task has full access." : "Mac: right-click this app's Dock icon, choose Options, then Open at Login.";
+  if (s["full-access"] === "granted") {
+    showOld();
+    if (win) { const on = await startupOn(); $("winmsg").textContent = on ? "Starts with Windows: yes." : ""; $("winstart").hidden = on; }
+  }
+  $("winstart").onclick = async () => { $("winmsg").textContent = await addToStartup().catch((e) => "Couldn't add it: " + e.message); $("winstart").hidden = true; };
+  $("phoneon").checked = LS.get("phone") === "on";
+  $("phoneon").onchange = async () => {
+    const on = $("phoneon").checked, msg = $("phonemsg");
+    if (!(await phoneStore())) { msg.textContent = "This app's storage isn't available here, so the phone view can't be turned on."; $("phoneon").checked = false; return; }
+    LS.set("phone", on ? "on" : "off");
+    if (on) msg.textContent = "On. Your phone shows the copy once Hyper Task is running.";
+    else { msg.textContent = "Turning off and deleting the copy…"; await phoneOff(); msg.textContent = "Off. The copy has been deleted."; }
+  };
+  $("find").onclick = findFolder;
+  $("choose").onclick = chooseFolder;
+  $("permcheck").onclick = showPerms;
+  $("permmanage").onclick = () => desktop.permissions.manage().then(showPerms).catch((e) => { $("msg").textContent = "Couldn't open permissions: " + e.message; });
+  $("allow").onclick = async () => { await desktop.permissions.request(PERMS).catch((e) => { $("msg").textContent = "Couldn't ask: " + e.message; }); const s2 = await showPerms(); if (s2["full-access"] === "unavailable") pollPerms(); };
+  if (s["full-access"] === "unavailable") pollPerms();
+  if (!$("folder").value && LS.get("folder")) $("folder").value = LS.get("folder");
+  $("oldcheck").onclick = showOld;
+  $("oldstop").onclick = async () => {
+    const prog = await resolveProg($("folder").value); if (!prog) { $("msg").textContent = "Choose your programme folder first (step 2)."; return; }
+    $("oldst").textContent = "stopping…"; await stopOldApp(prog); await sleep(1500); showOld();
+  };
+  $("start").onclick = async () => {
+    const msg = $("msg"), typed = normFolder($("folder").value);
+    if (!typed) { msg.textContent = "Choose your programme folder first (step 2)."; return; }
+    msg.textContent = "Asking for permissions…";
+    let s2; try { s2 = await desktop.permissions.request(PERMS); } catch (e) { msg.textContent = "Couldn't ask: " + e.message; return; }
+    await showPerms();
+    if (s2["full-access"] !== "granted") { msg.textContent = "Full access is " + (s2["full-access"] || "unknown") + ". Hyper Task can't read or save your tasks without it."; return; }
+    if (s2.overlay !== "granted") { msg.textContent = "Floating windows weren't allowed, so there can be no rail."; return; }
+    const prog = await resolveProg(typed);
+    if (!prog) { msg.textContent = `No hyper-task/tasks.json in ${typed}, or in an AI-Amplified-Programme folder inside it. Press Choose folder… and pick the folder called AI-Amplified-Programme.`; return; }
+    $("folder").value = prog;
+    const old = await showOld();
+    if (old === true) { msg.textContent = "The earlier Hyper Task app is still running. Stop it first (step 3): only one app may save your tasks."; return; }
+    LS.set("folder", prog); LS.set("mode", "app");
+    msg.textContent = "Starting…";
+    const r = await desktop.window.setOptions(APP_OPTS).catch((e) => ({ error: e.message }));
+    if (r.error) msg.textContent = "Couldn't make the floating window: " + r.error;
+    else if (r.applied === "next_open") msg.textContent = "Saved. Quit this app and open it again to start.";
+    else if (!r.reloading) location.reload();
+  };
+}
+async function findFolder() {
+  const out = $("found");
+  if (!(await needFullAccess(out))) return;
+  out.textContent = "Looking…";
+  const hit = (p) => desktop.fs.exists(p + "/hyper-task/tasks.json").catch(() => false);
+  const skip = /^(\.|Library$|Applications$|node_modules$|AppData$)/;
+  const roots = ["~"]; if (await desktop.fs.exists("~/Library/CloudStorage").catch(() => false)) roots.push("~/Library/CloudStorage");
+  let checks = 0;
+  for (const root of roots) {
+    for (const a of (await desktop.fs.readdir(root).catch(() => [])).filter((e) => e.isDirectory && !skip.test(e.name))) {
+      const p1 = `${root}/${a.name}`;
+      if (await hit(p1 + "/AI-Amplified-Programme")) return pick(p1 + "/AI-Amplified-Programme");
+      for (const b of (await desktop.fs.readdir(p1).catch(() => [])).filter((e) => e.isDirectory && !skip.test(e.name))) {
+        if (++checks > 1500) break;
+        const p2 = `${p1}/${b.name}`;
+        if (await hit(p2 + "/AI-Amplified-Programme")) return pick(p2 + "/AI-Amplified-Programme");
+        for (const c of (await desktop.fs.readdir(p2).catch(() => [])).filter((e) => e.isDirectory && !skip.test(e.name))) {
+          if (++checks > 1500) break;
+          if (await hit(`${p2}/${c.name}/AI-Amplified-Programme`)) return pick(`${p2}/${c.name}/AI-Amplified-Programme`);
+        }
+      }
+    }
+  }
+  out.textContent = "Not found within three folders of your home folder. Press Choose folder… and pick it.";
+  function pick(p) { $("folder").value = p; out.textContent = "Found it."; }
+}
+
+// ================= the app =================
+const PROG = (LS.get("folder") || "").replace(/[\/\\]+$/, ""), DIR = PROG + "/hyper-task";
+// ----- files (paths relative to the hyper-task folder, as in the native apps) -----
+const P = (name) => DIR + "/" + name;
+async function readText(name) { return desktop.fs.readFile(P(name), "utf8").catch(() => null); }
+async function readJSON(name) { const t = await readText(name); if (t == null) return null; try { return JSON.parse(t); } catch { return null; } }
+async function exists(name) { return desktop.fs.exists(P(name)).catch(() => false); }
+async function mkdirFor(name) { const d = name.split("/").slice(0, -1).join("/"); if (d) await desktop.fs.mkdir(P(d), { recursive: true }).catch(() => {}); }
+async function writeText(name, text) {                // atomic: write beside, then rename over
+  await mkdirFor(name);
+  const tmp = P(name) + ".ht-tmp";
+  await desktop.fs.writeFile(tmp, text, "utf8");
+  await desktop.fs.rename(tmp, P(name));
+}
+const writeJSON = (name, obj) => writeText(name, JSON.stringify(obj, null, 2) + "\n");
+async function mtime(name) { const s = await desktop.fs.stat(P(name)).catch(() => null); return s ? s.mtimeMs : 0; }
+async function log(s) { await desktop.fs.appendFile(P("app/hypertask.log"), `${new Date().toISOString()} ${VERSION}: ${s}\n`).catch(() => {}); }
+let chain = Promise.resolve();                         // every change to the files goes through here, one at a time
+const serial = (fn) => (chain = chain.then(fn).catch((e) => log("error: " + (e && e.message || e))));
+function notify(title, body) { desktop.notification.show({ body: `${title}: ${body}`.slice(0, 300) }).catch(() => {}); }
+
+// ----- change-file merge: how sweeps' change files reach the data files (the only copy of this code) -----
+var PEOPLE_FILE = "../people/people.json", VIEW_FILE = "../command centre/cc-view.json";
+var SENDERS_FILE = "../context/approved-senders.json", PENDING_FILE = "app/pending-senders.json";
+// inbox:begin (pure merge logic: how a sweep's change file is applied to the data files; see ASSISTANT_RULES "Change file")
+var INBOX_RETRY_MS = 10 * 60 * 1000, INBOX_KEEP_MS = 30 * 864e5;
+var TASK_SET_FIELDS = ['title', 'notes', 'status', 'waiting_on', 'priority', 'area', 'area_guessed', 'category', 'due', 'due_note',
+  'minutes', 'source', 'link', 'side', 'people', 'owner', 'objective_id', 'who', 'injection_suspected'];
+var TASK_STATUSES = ['open', 'in_progress', 'waiting', 'done', 'dismissed'];
+var PRI_RANK = { low: 0, medium: 1, high: 2, urgent: 3 };
+var MONEY_FIELDS = ['name', 'amount', 'currency', 'due_date', 'autopay', 'status', 'note', 'price_rise', 'link', 'frequency',
+  'next_charge', 'previous_amount', 'trial_ends'];
+var PERSON_NEW_FIELDS = ['name', 'org', 'role', 'category', 'side', 'email', 'first_contact', 'last_contact', 'radar'];
+var INBOX_FILES = ['schedule.json', 'state.json', 'briefing.json'];
+
+function ixTime(s){ if (typeof s !== 'string' || !s) return null; var t = Date.parse(s); return isNaN(t) ? null : t; }
+function ixHas(o, k){ return o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
+function ixNum(v){ return typeof v === 'number' && isFinite(v); }
+function ixObj(v){ return v !== null && typeof v === 'object' && !Array.isArray(v); }
+function ixClip(v, n){ var s = v === null || v === undefined ? '' : String(v); return s.length > n ? s.slice(0, n) : s; }
+function ixArr(v){ return Array.isArray(v) ? v : (v === null || v === undefined ? [] : [v]); }
+function ixNextId(items, prefix){
+  var max = 0, re = new RegExp('^' + prefix + '(\\d+)$');
+  items.forEach(function(x){ var m = re.exec(String(x && x.id)); if (m && +m[1] > max) max = +m[1]; });
+  var n = String(max + 1); while (n.length < 3) n = '0' + n; return prefix + n;
+}
+// One task field from a change file: { ok, v } (ok false = leave it out).
+function ixCleanTask(k, v){
+  var no = { ok: false };
+  switch (k) {
+    case 'title': return (typeof v === 'string' && v.trim()) ? { ok: true, v: ixClip(v.trim(), 300) } : no;
+    case 'notes': if (v === null || v === undefined) return { ok: true, v: '' }; return typeof v === 'string' ? { ok: true, v: ixClip(v, 5000) } : no;
+    case 'status': return TASK_STATUSES.indexOf(v) >= 0 ? { ok: true, v: v } : no;
+    case 'priority': return ixHas(PRI_RANK, v) ? { ok: true, v: v } : no;
+    case 'area': return /^[a-z][a-z0-9_]{1,19}$/.test(String(v)) && typeof v === 'string' ? { ok: true, v: v } : no;
+    case 'side': return (v === null || v === 'work' || v === 'personal') ? { ok: true, v: v } : no;
+    case 'owner': return (v === null || v === 'me' || v === 'them') ? { ok: true, v: v } : no;
+    case 'source': return ['email', 'calendar', 'manual', 'checkin', 'import'].indexOf(v) >= 0 ? { ok: true, v: v } : no;
+    case 'due': return (v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))) ? { ok: true, v: v } : no;
+    case 'minutes': return (v === null || (ixNum(v) && v >= 0 && v <= 10000)) ? { ok: true, v: v } : no;
+    case 'link': return (v === null || v === undefined) ? { ok: true, v: null }
+      : (typeof v === 'string' && /^(https:|mailto:|message:|outlook:)/.test(v) && v.length <= 2000) ? { ok: true, v: v } : no;
+    case 'people': return { ok: true, v: ixArr(v).filter(function(x){ return /^p\d{1,6}$/.test(String(x)); }).map(String) };
+    case 'area_guessed': case 'injection_suspected': return typeof v === 'boolean' ? { ok: true, v: v } : no;
+    default: if (v === null || v === undefined) return { ok: true, v: null }; return typeof v === 'string' ? { ok: true, v: ixClip(v, 500) } : no;
+  }
+}
+// Apply a change to one task under the rules every writer follows (SCHEMA.md). Returns true if it changed.
+function ixTaskSet(it, set, started, now){
+  var sca = ixTime(it.status_changed_at);
+  if (started !== null && sca !== null && sca > started) return false;     // the person changed it during the run: theirs wins
+  var changed = false;
+  Object.keys(set || {}).forEach(function(k){
+    if (TASK_SET_FIELDS.indexOf(k) < 0) return;
+    var c = ixCleanTask(k, set[k]); if (!c.ok) return; var v = c.v;
+    if (k === 'status') {
+      if (it.status_changed_by === 'dashboard' || it.status_changed_by === 'user') return;
+      if (it.status === 'done' || it.status === 'dismissed' || it.status === v) return;
+      it.status = v; it.status_changed_at = now; it.status_changed_by = 'assistant'; changed = true; return;
+    }
+    if (k === 'priority') {
+      var old = it.priority; if (old === v) return;
+      var byUser = it.priority_set_by === 'user';
+      if (byUser && ixHas(PRI_RANK, old) && PRI_RANK[v] < PRI_RANK[old]) return;
+      if (v === 'urgent' && ixHas(it, 'seen_at')) delete it.seen_at;          // the rail flags it again
+      it.priority = v; if (!byUser) it.priority_set_by = 'assistant'; changed = true; return;
+    }
+    if (ixHas(it, k) && JSON.stringify(it[k]) === JSON.stringify(v)) return;
+    it[k] = v; changed = true;
+  });
+  if (changed) it.updated_at = now;
+  return changed;
+}
+function ixNewTask(src, id, now){
+  var t = { id: id, title: '', notes: '', status: 'open', waiting_on: null, priority: 'medium', priority_set_by: 'assistant',
+    area: 'work', work_on: null, due: null, top3: null, source: 'email', link: null };
+  Object.keys(src || {}).forEach(function(k){ if (TASK_SET_FIELDS.indexOf(k) < 0) return; var c = ixCleanTask(k, src[k]); if (c.ok) t[k] = c.v; });
+  if (!t.title) return null;
+  t.created_at = now; t.updated_at = now; t.status_changed_at = now; t.status_changed_by = 'assistant';
+  return t;
+}
+function ixPlain(src, allowed){
+  var o = {};
+  Object.keys(src || {}).forEach(function(k){
+    if (allowed.indexOf(k) < 0) return; var v = src[k];
+    if (v === null || typeof v === 'boolean' || ixNum(v)) o[k] = v;
+    else if (typeof v === 'string') o[k] = ixClip(v, 500);
+    else if (ixObj(v)) o[k] = v;
+  });
+  return o;
+}
+function ixApproved(addr, list){
+  if (!list) return false;
+  if (ixArr(list.owner).some(function(o){ return String(o) === addr; })) return true;
+  var dom = addr.split('@').pop();
+  return ixArr(list.approved).some(function(e){
+    var v = String(e && e.value || '').toLowerCase();
+    return (e.type === 'address' && v === addr) || (e.type === 'domain' && (dom === v || dom.slice(-(v.length + 1)) === '.' + v));
+  });
+}
+function ixRetry(msg){ var e = new Error(msg); e.retry = true; return e; }
+
+// io: { read(name) -> parsed JSON | null, exists(name), write(name, obj), writeText(name, text), now() }
+function applyChange(ch, io){
+  if (!ixObj(ch) || ch.type !== 'hyper-task-changes' || ch.version !== 1) throw new Error('not a version 1 change file');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(ch.id))) throw new Error('bad id');
+  var run = String(ch.run || ''), now = io.now(), started = ixTime(ch.started_at);
+  if (started === null) throw new Error('started_at missing or not a time');
+  var n = { 'new': 0, changed: 0, skipped: 0, drafts: 0, money: 0, people: 0, senders: 0, requests: 0, files: 0 };
+
+  // tasks and drafts (tasks.json)
+  var data = null, refs = {};
+  if (ixHas(ch, 'tasks') || ixHas(ch, 'drafts') || ixHas(ch, 'last_sweep')) {
+    data = io.read('tasks.json');
+    if (!data) { if (io.exists('tasks.json')) throw ixRetry('tasks.json is unreadable'); data = { schema_version: 1, updated: now, last_sweep: null, tasks: [], drafts: [] }; }
+    var tasks = ixArr(data.tasks).slice();
+    ixArr(ch.tasks).forEach(function(e){
+      if (ixHas(e, 'new')) {
+        var lk = ixCleanTask('link', e['new'].link), hit = null;
+        if (lk.ok && lk.v) hit = tasks.filter(function(t){ return String(t.link || '') === lk.v; })[0] || null;
+        if (hit) { if (ixTaskSet(hit, e['new'], started, now)) n.changed++; else n.skipped++; if (e.ref) refs[String(e.ref)] = hit.id; return; }
+        var t = ixNewTask(e['new'], ixNextId(tasks, 't'), now);
+        if (!t) { n.skipped++; return; }
+        tasks.push(t); n['new']++; if (e.ref) refs[String(e.ref)] = t.id;
+      } else if (ixHas(e, 'id') && ixHas(e, 'set')) {
+        var it = tasks.filter(function(t){ return t.id === e.id; })[0];
+        if (it && ixTaskSet(it, e.set, started, now)) n.changed++; else n.skipped++;
+      }
+    });
+    var drafts = ixArr(data.drafts).slice();
+    ixArr(ch.drafts).forEach(function(e){
+      if (!ixHas(e, 'new')) return;
+      var s = e['new'], tid = String(s.task_id || ''); if (ixHas(refs, tid)) tid = refs[tid];
+      if (!/^t\d+$/.test(tid)) tid = null;
+      var br = /^[A-Za-z0-9_-]{1,40}$/.test(String(s.bridge_request || '')) ? String(s.bridge_request) : null;
+      var dup = drafts.some(function(d){ return d.status === 'waiting' && ((tid && d.task_id === tid) || (br && d.bridge_request === br)); });
+      if (dup || !s.subject || !s.body) { n.skipped++; return; }
+      var lk = ixCleanTask('link', s.link);
+      drafts.push({ id: ixNextId(drafts, 'd'), to: ixClip(s.to, 500), subject: ixClip(s.subject, 300), body: ixClip(s.body, 20000),
+        area: ixClip(s.area, 20), task_id: tid, link: lk.ok ? lk.v : null, bridge_request: br, status: 'waiting', created_at: now,
+        status_changed_at: now, status_changed_by: 'assistant' });
+      n.drafts++;
+    });
+    data.tasks = tasks; data.drafts = drafts;
+    if (run === 'sweep' && ixTime(ch.last_sweep) !== null) data.last_sweep = String(ch.last_sweep);
+    data.updated = now;
+  }
+
+  // money.json
+  var money = null;
+  if (ixHas(ch, 'money')) {
+    money = io.read('money.json');
+    if (!money && io.exists('money.json')) throw ixRetry('money.json is unreadable');
+    if (money) {
+      [['bills', 'b'], ['subscriptions', 's']].forEach(function(pair){
+        var key = pair[0]; if (!ixObj(ch.money) || !ixHas(ch.money, key)) return;
+        var list = ixArr(money[key]).slice();
+        ixArr(ch.money[key]).forEach(function(e){
+          var src = null, it = null;
+          if (ixHas(e, 'new')) { src = e['new']; if (src && src.link) it = list.filter(function(x){ return String(x.link || '') === String(src.link); })[0] || null; }
+          else if (ixHas(e, 'id') && ixHas(e, 'set')) { src = e.set; it = list.filter(function(x){ return x.id === e.id; })[0] || null; if (!it) { n.skipped++; return; } }
+          else return;
+          var f = ixPlain(src, MONEY_FIELDS);
+          if (it) Object.keys(f).forEach(function(k){ it[k] = f[k]; });
+          else { if (!f.name) { n.skipped++; return; } var o = { id: ixNextId(list, pair[1]) }; Object.keys(f).forEach(function(k){ o[k] = f[k]; }); list.push(o); }
+          n.money++;
+        });
+        money[key] = list;
+      });
+      money.updated = now;
+    }
+  }
+
+  // people.json: radar fields only
+  var people = null;
+  if (ixHas(ch, 'people') || ixHas(ch, 'last_radar')) {
+    people = io.read(PEOPLE_FILE);
+    if (!people && io.exists(PEOPLE_FILE)) throw ixRetry('people.json is unreadable');
+    if (people) {
+      var plist = ixArr(people.people).slice();
+      ixArr(ch.people).forEach(function(e){
+        if (ixHas(e, 'id') && ixHas(e, 'set')) {
+          var p = plist.filter(function(x){ return x.id === e.id; })[0]; if (!p) { n.skipped++; return; }
+          var ua = ixTime(p.updated_at); if (ua !== null && ua > started) { n.skipped++; return; }
+          var s = e.set || {}, did = false, lc = s.last_contact;
+          if (ixObj(lc) && /^\d{4}-\d{2}-\d{2}/.test(String(lc.date || '')) && String(lc.date) > String((p.last_contact && p.last_contact.date) || '')) {
+            p.last_contact = { date: ixClip(lc.date, 25), source: ixClip(lc.source, 20) }; did = true; }
+          if (ixHas(s, 'first_contact') && !p.first_contact && /^\d{4}-\d{2}-\d{2}$/.test(String(s.first_contact))) { p.first_contact = String(s.first_contact); did = true; }
+          if (ixObj(s.radar)) {
+            var r = ixObj(p.radar) ? p.radar : {};
+            ['threads_90d', 'threads_12m'].forEach(function(k){ if (ixNum(s.radar[k])) r[k] = s.radar[k]; });
+            if (['me', 'them', 'both'].indexOf(s.radar.who_starts) >= 0) r.who_starts = s.radar.who_starts;
+            if (/^\d{4}-\d{2}-\d{2}/.test(String(s.radar.last_email || ''))) r.last_email = ixClip(s.radar.last_email, 25);
+            p.radar = r; did = true;
+          }
+          if (did) n.people++;
+        } else if (ixHas(e, 'new')) {
+          var nm = String((e['new'] && e['new'].name) || '').trim(); if (!nm) return;
+          if (plist.some(function(x){ return String(x.name || '').trim() === nm; })) { n.skipped++; return; }
+          var o = { id: ixNextId(plist, 'p') }, f = ixPlain(e['new'], PERSON_NEW_FIELDS);
+          Object.keys(f).forEach(function(k){ o[k] = f[k]; });
+          o.name = ixClip(nm, 120); o.starred = false; o.status = 'active'; if (o.side !== 'work' && o.side !== 'personal') o.side = 'work';
+          plist.push(o); n.people++;
+        }
+      });
+      people.people = plist;
+      if (ixTime(ch.last_radar) !== null) people.last_radar = String(ch.last_radar);
+      people.updated = now;
+    }
+  }
+
+  // app/pending-senders.json: new waiting senders (Gmail sweeps)
+  var pend = null;
+  if (ixHas(ch, 'pending_senders')) {
+    pend = io.read(PENDING_FILE);
+    if (!pend) { if (io.exists(PENDING_FILE)) throw ixRetry('pending-senders.json is unreadable'); pend = { updated: now, note: '', senders: [] }; }
+    var appr = io.read(SENDERS_FILE), slist = ixArr(pend.senders).filter(Boolean).slice();
+    ixArr(ch.pending_senders).forEach(function(e){
+      var a = String((e && e.from) || '').trim().toLowerCase();
+      if (a.length > 254 || !/^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(a) || ixApproved(a, appr)) return;
+      var d = ixTime(e.date) !== null ? String(e.date) : now;
+      var cnt = (ixNum(e.count) && e.count >= 1) ? Math.floor(e.count) : 1;
+      var it = slist.filter(function(x){ return String(x.from).toLowerCase() === a; })[0];
+      if (it) { if (ixTime(d) > (ixTime(it.last_seen) || 0)) it.last_seen = d; it.count = (Math.floor(+it.count) || 0) + cnt; }
+      else slist.push({ from: a, from_name: ixClip(String(e.from_name || '').replace(/[\x00-\x1f<>]/g, ''), 120), first_seen: d, last_seen: d, count: cnt, status: 'waiting' });
+      n.senders++;
+    });
+    slist.sort(function(x, y){ return (ixTime(y.last_seen) || 0) - (ixTime(x.last_seen) || 0); });
+    pend.senders = slist.slice(0, 100);
+    pend.note = 'Senders awaiting approval. Names and addresses only: their mail is not read.'; pend.updated = now;
+  }
+
+  // bridge/draft-requests.json: drafts for the Apple Mail / classic Outlook bridge
+  var reqs = null;
+  if (ixHas(ch, 'draft_requests')) {
+    reqs = io.read('bridge/draft-requests.json');
+    if (reqs === null) { if (io.exists('bridge/draft-requests.json')) throw ixRetry('draft-requests.json is unreadable'); reqs = []; }
+    reqs = ixArr(reqs).filter(Boolean).slice();
+    ixArr(ch.draft_requests).forEach(function(e){
+      var id = String((e && e.id) || '');
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(id) || reqs.some(function(r){ return r.id === id; }) || !e.to || !e.subject) return;
+      reqs.push({ id: id, to: ixClip(e.to, 500), subject: ixClip(e.subject, 300), body: ixClip(e.body, 20000), status: 'pending', requested_at: now });
+      n.requests++;
+    });
+  }
+
+  // whole files the run owns
+  var files = {};
+  if (ixHas(ch, 'files')) {
+    if (!ixObj(ch.files)) throw new Error('files must be a JSON object');
+    Object.keys(ch.files).forEach(function(k){
+      if (INBOX_FILES.indexOf(k) < 0) throw new Error('a change file may not replace ' + k);
+      if (!ixObj(ch.files[k])) throw new Error(k + ' must be a JSON object');
+      files[k] = ch.files[k];
+    });
+  }
+
+  // everything checked: save
+  if (data) io.write('tasks.json', data);
+  if (money) io.write('money.json', money);
+  if (people) io.write(PEOPLE_FILE, people);
+  if (pend) io.write(PENDING_FILE, pend);
+  if (reqs && n.requests) { io.write('bridge/draft-requests.json', reqs); io.writeText('bridge/refresh-request', now); }
+  Object.keys(files).forEach(function(k){ io.write(k, files[k]); n.files++; });
+  return { counts: n, tasks: data ? data.tasks : null };
+}
+// inbox:end
+
+// ----- state -----
+const WATCH = ["tasks.json", "schedule.json", "briefing.json", "money.json", "state.json", "app/config.json", "habits.json", PEOPLE_FILE, VIEW_FILE, PENDING_FILE];
+let railWin = null, dashWin = null, railReady = false, dashReady = false, dashOpen = false, dashGo = "";
+let hitRects = [], over = false, lastSig = "", railLast = "", dashLast = "", last = null, ack = "", THEME = "", inboxWarned = {}, lastPrune = 0;
+const sysDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+let SYS = null;
+
+async function startApp() {
+  document.documentElement.classList.add("app");
+  const r = await desktop.window.setOptions(APP_OPTS).catch((e) => ({ error: e.message }));
+  if (r.reloading) return;
+  await desktop.window.setIgnoreMouseEvents(true, { forward: true }).catch(() => {});
+  desktop.window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }).catch(() => {});
+  await log(`startup: starting on ${await platform()}, window ${r.error ? "error " + r.error : r.applied}, folder ${PROG}`);
+  ack = (await readText("app/.seen")) || "";
+  const t = String((await readText("app/.theme")) || "").trim(); THEME = t === "light" || t === "dark" ? t : "";
+  await place();
+  setTimeout(place, 1500);
+  const rf = $("railf"), df = $("dashf");
+  window.__htMsg = (win, h, b) => {
+    let m; try { m = JSON.parse(b); } catch { return; } if (!m || typeof m !== "object") return;
+    if (h === "dash") { dashWin = win; onDash(m, win); } else { railWin = win; onRail(m); }
+  };
+  df.addEventListener("load", () => { try { df.contentWindow.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDash(); }); } catch {} });
+  rf.src = "rail.html";
+  df.src = "dashboard.html";
+  $("dclose").onclick = closeDash;
+  bindGrip();
+  addEventListener("keydown", (e) => { if (e.key === "Escape") closeDash(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => syncTheme(true));
+  setInterval(hitPoll, 50);
+  setInterval(tickAll, 3000);
+  setInterval(keepPinned, 3000);
+  setTray();
+  mobileStart();
+  await log("Hyper Task started (artifact app)");
+}
+
+// ----- where the window sits: the rail column on the chosen screen's right edge, full height -----
+async function screenArea() {
+  const ds = await desktop.screen.getAllDisplays().catch(() => []);
+  if (!ds.length) return null;
+  let d = ds.find((x) => String(x.id) === LS.get("railscreen"));
+  if (!d) { d = ds.find((x) => x.bounds.x === 0 && x.bounds.y === 0) || ds[0]; LS.set("railscreen", String(d.id)); }
+  state.sig = ds.map((x) => [x.id, x.workArea.x, x.workArea.y, x.workArea.width, x.workArea.height, x.scaleFactor].join(",")).join("|");
+  return d.workArea;
+}
+const state = { sig: "", want: null, railX: 300 };
+const DASH_MIN = 720;
+function dashWidth(wa) {                              // the width the person last chose by resizing, else a large panel
+  const saved = Number(LS.get("dashW")) || 0;
+  const w = saved >= DASH_MIN ? saved : 1240 + (COL - state.railX) + 64;
+  return Math.max(Math.min(DASH_MIN, wa.width - 8), Math.min(wa.width - 8, w));
+}
+function rectFor(wa) {
+  const w = dashOpen ? dashWidth(wa) : COL;
+  return { x: Math.round(wa.x + wa.width - w), y: Math.round(wa.y), width: Math.round(w), height: Math.round(wa.height) };
+}
+async function setTwice(rect) {                       // Windows with mixed scaling: the second identical move lands it right
+  await desktop.window.setBounds(rect).catch(() => {});
+  await sleep(150);
+  await desktop.window.setBounds(rect).catch(() => {});
+}
+async function place() { const wa = await screenArea(); if (!wa) return; applyDashH(wa); state.want = rectFor(wa); await setTwice(state.want); }
+async function keepPinned() {
+  if (gripping) return;
+  const sig = state.sig, wa = await screenArea(); if (!wa) return;
+  const want = rectFor(wa), b = await desktop.window.getBounds().catch(() => null); if (!b) return;
+  const off = ["x", "y", "width", "height"].some((k) => Math.abs(b[k] - want[k]) > 2);
+  if (off || sig !== state.sig) { state.want = want; await setTwice(want); }
+}
+
+// ----- resizing the Command Centre: its own handle on the left edge (the window's edges are fixed) -----
+let gripping = null;
+const DASH_HMIN = 360;
+function applyDashH(wa) {                             // the panel's height lives in the page; the window stays full height for the rail
+  const h = Number(LS.get("dashH")) || 0;
+  document.documentElement.style.setProperty("--dh", h ? Math.max(DASH_HMIN, Math.min(h, wa.height - 24)) + "px" : "calc(100% - 24px)");
+}
+function bindGrip() {
+  const grip = (el, horiz, vert) => {
+    el.onpointerdown = async (e) => {
+      const wa = await screenArea(); if (!wa) return;
+      gripping = { sx: e.screenX, sy: e.screenY, w0: state.want.width, h0: $("dash").getBoundingClientRect().height, wa, raf: 0 };
+      el.setPointerCapture(e.pointerId);
+    };
+    el.onpointermove = (e) => {
+      const gr = gripping; if (!gr) return; const wa = gr.wa;
+      if (vert) { const h = Math.max(DASH_HMIN, Math.min(wa.height - 24, Math.round(gr.h0 + (e.screenY - gr.sy)))); LS.set("dashH", String(h)); applyDashH(wa); }
+      if (horiz) {
+        const max = wa.width - 8, w = Math.max(Math.min(DASH_MIN, max), Math.min(max, Math.round(gr.w0 - (e.screenX - gr.sx))));
+        LS.set("dashW", String(w));
+        if (!gr.raf) gr.raf = requestAnimationFrame(() => { gr.raf = 0; state.want = rectFor(wa); desktop.window.setBounds(state.want).catch(() => {}); });
+      }
+    };
+    const end = async () => { if (!gripping) return; gripping = null; if (horiz) await place(); };
+    el.onpointerup = end; el.onpointercancel = end;
+  };
+  grip($("dgrip"), true, false); grip($("dgripb"), false, true); grip($("dgripc"), true, true);
+  $("dgrip").ondblclick = async () => { LS.set("dashW", ""); await place(); };
+  $("dgripb").ondblclick = async () => { LS.set("dashH", ""); const wa = await screenArea(); if (wa) applyDashH(wa); };
+}
+
+// ----- clicks: only over the rail (and its panel and bubble), or anywhere while the Command Centre is open -----
+let polling = false, leftAt = 0;
+async function hitPoll() {
+  if (!state.want || polling) return;
+  polling = true;
+  try { await hitOnce(); } finally { polling = false; }
+}
+async function hitOnce() {
+  let now;
+  if (gripping) now = true;                           // mid-resize: keep the pointer even outside the panel
+  else {
+    const c = await desktop.screen.getCursorScreenPoint().catch(() => null); if (!c) return;
+    const wx = c.x - state.want.x, wy = c.y - state.want.y, lx = wx - (state.want.width - COL);
+    const inside = (r, x, y) => x >= r.x - 2 && x <= r.x + r.w + 2 && y >= r.y - 2 && y <= r.y + r.h + 2;
+    now = hitRects.some((r) => inside(r, lx, wy));
+    if (!now && dashOpen) for (const id of ["dash", "dclose"]) { const b = $(id).getBoundingClientRect(); if (inside({ x: b.left, y: b.top, w: b.width, h: b.height }, wx, wy)) { now = true; break; } }
+  }
+  if (now === over) { leftAt = 0; return; }
+  if (!now) { if (!leftAt) { leftAt = Date.now(); return; } if (Date.now() - leftAt < 250) return; }   // a fast drag can outrun the rail
+  leftAt = 0; over = now;
+  await desktop.window.setIgnoreMouseEvents(!now, { forward: true }).catch(() => {});
+  try { railWin?.railHover?.(now); } catch {}
+}
+
+// ----- the Command Centre, sliding out of the rail -----
+async function openDash(tab) {
+  dashGo = tab || "";
+  if (!dashOpen) {
+    dashOpen = true;
+    try { railWin?.document.getElementById("close")?.click(); } catch {}
+    await place();
+    document.documentElement.classList.add("dash");
+    over = false; await hitOnce();
+  }
+  desktop.window.show().catch(() => {});
+  await pushDash(true); goDash();
+}
+async function closeDash() {
+  if (!dashOpen) return;
+  document.documentElement.classList.remove("dash");
+  dashOpen = false; await place(); over = true; leftAt = Date.now() - 1000; await hitOnce();
+}
+function goDash() {
+  if (!dashGo || !dashWin || !dashReady) return;
+  const t = /^[a-z]{2,20}$/.test(dashGo) ? dashGo : "today"; dashGo = "";
+  try { dashWin.ccGo?.(t); } catch {}
+}
+
+// ----- light / dark -----
+function themeNow() { return THEME || (sysDark() ? "dark" : "light"); }
+function syncTheme(force) {
+  const s = sysDark(); if (s === SYS && !force) return; SYS = s;
+  const t = themeNow();
+  try { railWin?.railTheme?.(t); } catch {}
+  try { dashWin?.ccSysTheme?.(s ? "dark" : "light"); } catch {}
+}
+function setThemeChoice(t) {
+  t = t === "light" || t === "dark" ? t : "";
+  if (t === THEME) return;
+  THEME = t; serial(() => writeText("app/.theme", t)); syncTheme(true);
+}
+
+// ----- data for the pages -----
+async function payloadStr() {
+  const names = ["tasks.json", "schedule.json", "briefing.json", "money.json", "state.json", "app/config.json", "habits.json", PEOPLE_FILE, VIEW_FILE, PENDING_FILE];
+  const v = await Promise.all(names.map(readJSON));
+  return JSON.stringify({ tasks: v[0], schedule: v[1], briefing: v[2], money: v[3], state: v[4], config: v[5], habits: v[6],
+    people: v[7], view: v[8], senders: v[9], __theme: THEME, __sys: sysDark() ? "dark" : "light" });
+}
+async function pushRail(force) {
+  if (!railReady || !railWin) return;
+  const s = await payloadStr(); if (!force && s === railLast) return; railLast = s;
+  try { railWin.railData(JSON.parse(s)); } catch (e) { log("rail: " + e.message); }
+}
+async function pushDash(force) {
+  if (!dashOpen || !dashReady || !dashWin) return;
+  const s = await payloadStr(); if (!force && s === dashLast) return; dashLast = s;
+  try { dashWin.dashData(JSON.parse(s)); } catch (e) { log("dashboard: " + e.message); }
+}
+async function filesChanged() {
+  const sig = new Date().toDateString() + "|" + (await Promise.all(WATCH.map(mtime))).join("|");
+  if (sig === lastSig) return false; lastSig = sig; return true;
+}
+
+// ----- alerts, the morning briefing -----
+async function tick() {
+  await briefingCheck();
+  const st = await readJSON("state.json"); if (!st) return;
+  const reason = String(st.reason || "");
+  const s = st.state === "alert" && reason !== ack ? "alert" : "dozing";
+  const wake = s === "alert" && (last === null || last.state !== "alert" || last.reason !== reason);
+  if (last && !wake && last.state === s && last.reason === reason) return;
+  last = { state: s, reason };
+  try { railWin?.appSet?.({ state: s, reason, wake }); } catch {}
+  if (wake) notify("Needs your attention", reason);
+}
+async function briefingCheck() {
+  const b = await readJSON("briefing.json"); if (!b) return;
+  const stamp = String(b.generated_at || b.date || ""); if (!stamp) return;
+  const seen = await readText("app/.briefing_seen"); if (seen === stamp) return;
+  await writeText("app/.briefing_seen", stamp);
+  if (seen === null) return;                          // first run: remember, don't announce
+  notify("Morning briefing", String((b.needs_you && b.needs_you[0]) || b.headline || "Your morning briefing is ready."));
+}
+async function settleState(tasks, reopened) {
+  const urgent = tasks.filter((t) => (t.status === "open" || t.status === "in_progress") && t.priority === "urgent");
+  const st = (await readJSON("state.json")) || {}, now = new Date().toISOString();
+  if (!urgent.length && st.state === "alert") await writeJSON("state.json", { updated: now, state: "dozing", reason: "", note: "Urgent tasks marked done on the dashboard." });
+  else if (reopened && st.state !== "alert") await writeJSON("state.json", { updated: now, state: "alert", reason: "Still to do: " + reopened.title });
+}
+async function snooze() {
+  const st = (await readJSON("state.json")) || {};
+  ack = String(st.reason || ""); await writeText("app/.seen", ack);
+  last = null; await tick();
+  try { railWin?.appSay?.("Got it. Nothing more for now.", 2500); } catch {}
+}
+
+// ----- every 3 seconds -----
+let ticking = false;
+async function tickAll() {
+  if (ticking) return; ticking = true;
+  try {
+    syncTheme(false);
+    await serial(inboxCheck);
+    if (await filesChanged()) { await tick(); await pushDash(false); await pushRail(false); mobileSync(); }
+  } catch (e) { log("tick: " + e.message); } finally { ticking = false; }
+}
+
+// ----- change files from sweeps (bridge/inbox) -----
+async function inboxCheck() {
+  const ib = "bridge/inbox";
+  if (!(await exists(ib))) { await desktop.fs.mkdir(P(ib), { recursive: true }).catch(() => {}); return; }
+  const entries = (await desktop.fs.readdir(P(ib)).catch(() => [])).filter((e) => e.isFile && /\.json$/.test(e.name));
+  if (!entries.length && Date.now() - lastPrune < 3600e3) return;
+  const files = [];
+  for (const e of entries) files.push({ name: e.name, t: await mtime(ib + "/" + e.name) });
+  files.sort((a, b) => a.t - b.t);
+  const fileTo = async (name, sub) => {
+    const d = ib + "/" + sub; await desktop.fs.mkdir(P(d), { recursive: true }).catch(() => {});
+    let dst = d + "/" + name; if (await exists(dst)) dst = d + "/" + name.replace(/\.json$/, "") + "." + Date.now() + ".json";
+    await desktop.fs.rename(P(ib + "/" + name), P(dst));
+  };
+  for (const f of files) {
+    let ch = null;
+    try {
+      const raw = (await readText(ib + "/" + f.name)) || "";
+      if (raw.length > 2097152) throw new Error("larger than 2 MB");
+      try { ch = JSON.parse(raw); } catch { ch = null; }
+      if (!ch) { if (Date.now() - f.t < INBOX_RETRY_MS) continue; throw new Error("not valid JSON"); }
+      if (await exists(ib + "/done/" + f.name)) { await log("inbox: " + f.name + " was already merged; filed again"); await fileTo(f.name, "done"); continue; }
+      // applyChange is synchronous: read what it may need first, collect its writes, then save them
+      const names = ["tasks.json", "money.json", PEOPLE_FILE, PENDING_FILE, SENDERS_FILE, "bridge/draft-requests.json"], cache = {};
+      for (const n of names) cache[n] = { ex: await exists(n), raw: await readText(n) };
+      const writes = [];
+      const io = {
+        read: (n) => { const c = cache[n]; if (!c || c.raw == null) return null; try { return JSON.parse(c.raw); } catch { return null; } },
+        exists: (n) => !!(cache[n] && cache[n].ex),
+        write: (n, o) => writes.push([n, JSON.stringify(o, null, 2) + "\n"]),
+        writeText: (n, t) => writes.push([n, String(t)]),
+        now: () => new Date().toISOString(),
+      };
+      const res = applyChange(ch, io);
+      for (const [n, t] of writes) await writeText(n, t);
+      if (res.tasks) await settleState(res.tasks, null);
+      await fileTo(f.name, "done");
+      const c = res.counts, s = Object.keys(c).filter((k) => c[k]).map((k) => c[k] + " " + k).join(", ");
+      await log("inbox: merged " + f.name + ": " + (s || "no changes"));
+      railLast = ""; dashLast = "";
+    } catch (e) {
+      if (e.retry) { if (!inboxWarned[f.name]) { inboxWarned[f.name] = true; await log("inbox: " + f.name + " waiting: " + e.message); } continue; }
+      try { await fileTo(f.name, "failed"); } catch {}
+      await log("inbox: refused " + f.name + ": " + e.message);
+      notify("Hyper Task", "A sweep's changes couldn't be saved (" + e.message + "). Details in app/hypertask.log.");
+    }
+  }
+  if (Date.now() - lastPrune > 3600e3) {               // keep the last month of processed change files
+    lastPrune = Date.now();
+    for (const sub of ["done", "failed"]) for (const e of await desktop.fs.readdir(P(ib + "/" + sub)).catch(() => [])) {
+      const n = ib + "/" + sub + "/" + e.name; if (Date.now() - (await mtime(n)) > INBOX_KEEP_MS) await desktop.fs.rm(P(n)).catch(() => {});
+    }
+  }
+}
+
+// ----- messages from the rail page -----
+function onRail(m) {
+  if (m.t === "ready") { railReady = true; last = null; syncTheme(true); tick(); pushRail(true); readText("app/.railpos").then((t) => { const v = /^f[0-9.]+$/.test(String(t || "").trim()) ? parseFloat(String(t).trim().slice(1)) : 0.5; try { railWin.railPos(v >= 0 && v <= 1 ? v : 0.5); } catch {} }); return; }
+  if (m.t === "hit") {
+    hitRects = Array.isArray(m.rects) ? m.rects : [];
+    const r = m.glass && m.glass.rail; if (r && r.w > 0) { state.railX = Math.round(r.x); document.documentElement.style.setProperty("--clip", Math.max(0, state.railX - 6) + "px"); document.documentElement.style.setProperty("--dr", (COL - state.railX + 64) + "px"); }
+    return;
+  }
+  if (m.t === "dash" || m.t === "click") { if (dashOpen && m.t === "dash" && !m.tab) closeDash(); else openDash(m.tab || "tasks"); return; }
+  if (m.t === "railpos") { const f = Number(m.f); if (f >= 0 && f <= 1) serial(() => writeText("app/.railpos", "f" + f.toFixed(4))); return; }
+  if (m.t === "menu") { showMenu(); return; }
+  if (["task", "draft", "copy", "open", "patch"].includes(m.t)) onDash(m, railWin);
+}
+
+// ----- messages from the Command Centre (and the rail's task actions) -----
+function onDash(m, from) {
+  if (m.t === "ready") { dashReady = true; dashLast = ""; syncTheme(true); pushDash(true); goDash(); return; }
+  if (m.t === "open") { openURL(m.url); return; }
+  if (m.t === "copy") { const w = from || dashWin; Promise.resolve().then(() => w.navigator.clipboard.writeText(String(m.text))).catch(async () => { if ((await platform()) !== "win32") run("/usr/bin/pbcopy", [], String(m.text)); }); return; }
+  if (m.t === "theme") { setThemeChoice(String(m.theme || "")); return; }
+  if (m.t === "sender") { serial(() => senderAction(m)); return; }
+  if (m.t === "habits") { serial(() => saveHabits(m)); return; }
+  if (m.t === "patch") { serial(() => patchTask(m)); return; }
+  if (m.t === "task" || m.t === "draft") { serial(() => setStatus(m)); return; }
+}
+async function afterSave() { railLast = ""; dashLast = ""; await tick(); await pushDash(true); await pushRail(true); mobileSync(); }
+async function saveHabits(m) {
+  const hs = (Array.isArray(m.habits) ? m.habits : []).slice(0, 8).filter((h) => h && /^[A-Za-z0-9_-]{1,40}$/.test(String(h.id))).map((h) => ({ id: String(h.id), name: String(h.name || "").slice(0, 80) }));
+  const cut = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10), ticks = {}, src = m.ticks || {};
+  Object.keys(src).forEach((id) => { if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return; const d = {}; Object.keys(src[id] || {}).forEach((k) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= cut && src[id][k] === true) d[k] = true; }); ticks[id] = d; });
+  await writeJSON("habits.json", { updated: new Date().toISOString(), habits: hs, ticks });
+}
+async function patchTask(m) {
+  const pd = await readJSON("tasks.json"); if (!pd) return;
+  const it = (pd.tasks || []).find((x) => x.id === m.id); if (!it) return;
+  const set = m.set || {}, at = new Date().toISOString(), OKS = ["open", "in_progress", "waiting", "done", "dismissed"];
+  let changed = false, wasUrgentOpen = false;
+  if ("status" in set && OKS.includes(set.status) && set.status !== it.status) { it.status = set.status; it.status_changed_at = at; it.status_changed_by = "dashboard"; changed = true; wasUrgentOpen = (set.status === "open" || set.status === "in_progress") && it.priority === "urgent"; }
+  if ("work_on" in set && (set.work_on === null || /^\d{4}-\d{2}-\d{2}$/.test(String(set.work_on)))) { it.work_on = set.work_on; changed = true; }
+  if ("top3" in set && [1, 2, 3, null].includes(set.top3)) { it.top3 = set.top3; changed = true; }
+  if (set.seen === true && !it.seen_at) { it.seen_at = at; changed = true; }
+  if ("title" in set && typeof set.title === "string" && set.title.trim()) { it.title = set.title.trim().slice(0, 300); changed = true; }
+  if ("notes" in set && typeof set.notes === "string") { it.notes = set.notes.slice(0, 5000); changed = true; }
+  if (!changed) return;
+  it.updated_at = at; pd.updated = at;
+  await writeJSON("tasks.json", pd);
+  await settleState(pd.tasks || [], wasUrgentOpen ? it : null);
+  await afterSave();
+}
+async function setStatus(m) {
+  const ok = m.t === "task" ? ["open", "in_progress", "waiting", "done", "dismissed"] : ["waiting", "sent", "dismissed"];
+  if (!ok.includes(m.status)) return;
+  const data = await readJSON("tasks.json"); if (!data) return;
+  const item = (m.t === "task" ? data.tasks || [] : data.drafts || []).find((x) => x.id === m.id); if (!item) return;
+  const stamp = new Date().toISOString();
+  item.status = m.status; item.status_changed_at = stamp; item.status_changed_by = "dashboard"; item.updated_at = stamp; data.updated = stamp;
+  await writeJSON("tasks.json", data);
+  if (m.t === "task") await settleState(data.tasks || [], (m.status === "open" || m.status === "in_progress") && item.priority === "urgent" ? item : null);
+  await afterSave();
+}
+const PUBLIC_DOMAINS = ["gmail.com","googlemail.com","outlook.com","hotmail.com","hotmail.co.uk","live.com","live.co.uk","msn.com","yahoo.com","yahoo.co.uk","ymail.com","icloud.com","me.com","mac.com","aol.com","proton.me","protonmail.com","pm.me","gmx.com","gmx.co.uk","gmx.de","mail.com","yandex.com","zoho.com","btinternet.com","sky.com","virginmedia.com","talktalk.net","fastmail.com","hey.com","qq.com","163.com","web.de","orange.fr","free.fr","libero.it","tutanota.com"];
+async function senderAction(m) {
+  const pend = (await readJSON(PENDING_FILE)) || {}, list = pend.senders || [];
+  const addr = String(m.from || "").trim().toLowerCase();
+  const it = list.find((x) => String(x.from).toLowerCase() === addr);
+  if (!it) { await log("sender: " + addr + " is not waiting for approval; ignored"); return; }
+  const at = new Date().toISOString();
+  if (m.action === "ignore") { it.status = "ignored"; it.ignored_at = at; await writeJSON(PENDING_FILE, pend); await afterSave(); return; }
+  if (m.action !== "approve" && m.action !== "approve-domain") return;
+  let d = await readJSON(SENDERS_FILE);
+  if (!d) { if (await exists(SENDERS_FILE)) { await log("sender: approved-senders.json unreadable; not changed"); return; } d = { version: 1, owner: [], approved: [] }; }
+  d.approved = d.approved || [];
+  const kind = m.action === "approve-domain" ? "domain" : "address", val = kind === "domain" ? addr.split("@")[1] : addr;
+  if (kind === "domain" && PUBLIC_DOMAINS.includes(val)) { await log("sender: refused to approve public domain " + val); return; }
+  if (!d.approved.some((e) => e.type === kind && e.value === val)) d.approved.push({ value: val, type: kind, name: String(it.from_name || "").slice(0, 120), added_at: at, added_by: "dashboard" });
+  d.updated = at; await writeJSON(SENDERS_FILE, d);
+  pend.senders = list.filter((x) => { const a = String(x.from).toLowerCase(); return kind === "domain" ? a.split("@")[1] !== val : a !== addr; });
+  await writeJSON(PENDING_FILE, pend);
+  await log("sender approved from the dashboard: " + kind + " " + val);
+  await writeText("bridge/refresh-request", at);
+  await afterSave();
+}
+
+// ----- your phone: a small copy of open tasks and today's calendar in this app's private storage -----
+let DB = null, UID = null, mobLast = "", mobTimer = 0, mobUnsub = null; const mobDone = new Set();
+async function phoneStore() {
+  if (DB && UID) return true;
+  DB = await claude.use("db"); const u = await claude.use("user"); UID = u ? await u.id().catch(() => null) : null;
+  return !!(DB && UID);
+}
+const mobDoc = () => DB.doc("data/users/" + UID + "/mobile");
+async function mobileStart() {
+  if (LS.get("phone") !== "on") return;
+  if (!(await phoneStore())) { log("phone: storage not available in this window"); return; }
+  mobUnsub = mobDoc().collection("actions").onSnapshot((snap) => {
+    snap.docs.forEach((d) => { if (!mobDone.has(d.id)) { mobDone.add(d.id); serial(() => phoneAction(d.id, d.data() || {})); } });
+  }, (e) => log("phone: actions listener stopped: " + e.code));
+  mobileSync();
+}
+function mobileSync() { if (LS.get("phone") !== "on" || !DB) return; clearTimeout(mobTimer); mobTimer = setTimeout(() => serial(mobileWrite), 2000); }
+async function mobileWrite() {
+  const [td, sc] = await Promise.all([readJSON("tasks.json"), readJSON("schedule.json")]);
+  const rank = { urgent: 0, high: 1, medium: 2, low: 3 };
+  const tasks = ((td && td.tasks) || []).filter((t) => ["open", "in_progress", "waiting"].includes(t.status))
+    .sort((a, b) => (rank[a.priority] ?? 9) - (rank[b.priority] ?? 9)).slice(0, 200)
+    .map((t) => ({ id: t.id, title: String(t.title || "").slice(0, 300), status: t.status, priority: t.priority, due: t.due || null, work_on: t.work_on || null, top3: t.top3 || null, waiting_on: t.waiting_on || null, area: t.area || null, changed: t.status_changed_at || null }));
+  const d = new Date(), today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const day = ((sc && sc.days) || []).find((x) => x.date === today) || { events: [] };
+  const events = (day.events || []).slice(0, 60).map((e) => ({ title: String(e.title || "").slice(0, 200), start: e.start || null, end: e.end || null, all_day: !!e.all_day, clash: !!e.clash }));
+  const body = { tasks, schedule: { date: today, events } }, key = JSON.stringify(body);
+  if (key === mobLast) return;
+  await mobDoc().set({ ...body, synced_at: new Date().toISOString() });
+  mobLast = key;
+}
+async function phoneAction(id, a) {
+  const done = async () => { await mobDoc().collection("actions").doc(id).delete().catch(() => {}); };
+  if (a.t !== "status" || !["done", "open"].includes(a.status) || typeof a.id !== "string") { await done(); return; }
+  const data = await readJSON("tasks.json"); if (!data) { mobDone.delete(id); return; }   // unreadable: leave the action for the next try
+  const it = (data.tasks || []).find((x) => x.id === a.id);
+  const at = Date.parse(a.at || "") || 0, changed = Date.parse((it && it.status_changed_at) || "") || 0;
+  if (!it || changed > at || it.status === a.status || (a.status === "done" && it.status === "dismissed")) { await log("phone: skipped a tick on " + a.id + " (changed since)"); await done(); return; }
+  const stamp = new Date().toISOString();
+  it.status = a.status; it.status_changed_at = stamp; it.status_changed_by = "user"; it.updated_at = stamp; data.updated = stamp;
+  await writeJSON("tasks.json", data);
+  await settleState(data.tasks || [], a.status === "open" && it.priority === "urgent" ? it : null);
+  await log("phone: " + a.id + " marked " + a.status);
+  await done();
+  await afterSave();
+}
+async function phoneOff() {
+  if (!(await phoneStore())) return;
+  if (mobUnsub) { mobUnsub(); mobUnsub = null; }
+  const acts = await mobDoc().collection("actions").get().catch(() => null);
+  for (const d of (acts && acts.docs) || []) await mobDoc().collection("actions").doc(d.id).delete().catch(() => {});
+  await mobDoc().delete().catch(() => {}); mobLast = "";
+}
+
+// ----- menus -----
+function menuItems() {
+  return [
+    { label: "Open the Command Centre", click: () => openDash("today") },
+    { label: "I've seen it, go back to sleep", click: () => serial(snooze) },
+    { type: "separator" },
+    { label: "Show the rail", click: () => desktop.window.show().catch(() => {}) },
+    { label: "Hide the rail", click: () => desktop.window.hide().catch(() => {}) },
+    { label: "Settings…", click: toSetup },
+  ];
+}
+function showMenu() { desktop.Menu.popup(menuItems()).catch(() => {}); }
+function setTray() { desktop.tray.set({ icon: drawTray(), toolTip: "Hyper Task", menu: menuItems() }).catch((e) => log("menu bar: " + e.message)); }
+async function toSetup() { LS.set("mode", "setup"); await desktop.window.setOptions(SETUP_OPTS).catch(() => location.reload()); }
+
+// ================= the phone view =================
+async function phoneView() {
+  if (!(await phoneStore())) return false;
+  const first = await mobDoc().get().catch(() => null);
+  if (!first || !first.exists) return false;
+  document.documentElement.classList.add("phone");
+  let snap = first.data(), pend = {}, undo = null, toastT = 0;
+  const local = {};                                    // ticks made here, shown at once
+  $("mdate").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const hm = (iso) => iso && iso.length > 10 ? iso.slice(11, 16) : "";
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function render() {
+    const age = Date.now() - (Date.parse(snap.synced_at || "") || 0), fr = $("mfresh");
+    fr.textContent = "From your computer, last change " + new Date(snap.synced_at).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }) + (Object.keys(pend).length ? " · " + Object.keys(pend).length + " tick(s) waiting for your computer" : "");
+    fr.className = "fresh" + (age > 6 * 3600e3 ? " old" : "");
+    const sc = $("msched"); sc.replaceChildren(el("h2", null, "Calendar"));
+    const today = new Date(), iso = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+    const evs = snap.schedule && snap.schedule.date === iso ? snap.schedule.events || [] : [];
+    if (!evs.length) sc.append(el("div", "empty", snap.schedule && snap.schedule.date !== iso ? "Today's calendar hasn't come through from your computer yet." : "Nothing in the calendar today."));
+    evs.slice().sort((a, b) => String(a.start || "").localeCompare(String(b.start || ""))).forEach((e) => {
+      const r = el("div", "ev"); r.append(el("b", null, e.all_day ? "All day" : hm(e.start)));
+      const d = el("div"); d.append(el("div", null, e.title || "(no title)")); if (e.end && !e.all_day) d.append(el("div", "mute small", "until " + hm(e.end))); if (e.clash) d.append(el("div", "clash", "Clashes with another event"));
+      r.append(d); sc.append(r);
+    });
+    const tk = $("mtasks"); tk.replaceChildren();
+    const all = (snap.tasks || []).map((t) => ({ ...t, status: local[t.id] || t.status }));
+    const isToday = (t) => t.top3 || t.priority === "urgent" || (t.work_on && t.work_on <= iso) || (t.due && t.due <= iso);
+    const groups = [["The Three", all.filter((t) => t.top3 && t.status !== "waiting").sort((a, b) => a.top3 - b.top3)],
+      ["Today", all.filter((t) => !t.top3 && t.status !== "waiting" && isToday(t))],
+      ["Waiting on others", all.filter((t) => t.status === "waiting")],
+      ["Later", all.filter((t) => !t.top3 && t.status !== "waiting" && !isToday(t))]];
+    groups.forEach(([name, list]) => {
+      if (!list.length && name !== "Today") return;
+      tk.append(el("h2", null, name));
+      if (!list.length) tk.append(el("div", "empty", "Nothing due today."));
+      list.forEach((t) => {
+        const done = t.status === "done", r = el("div", "tk" + (done ? " done" : ""));
+        const b = el("button", "tick" + (done ? " on" : ""), "✓"); b.setAttribute("aria-label", (done ? "Undo " : "Done: ") + t.title);
+        b.onclick = () => setDone(t, !done);
+        const d = el("div"); d.append(el("div", "t", t.title));
+        const m = el("div", "m"); if (t.priority === "urgent" || t.priority === "high") m.append(el("span", "pri " + t.priority, t.priority));
+        const bits = [t.due && "due " + t.due, t.waiting_on && "waiting on " + t.waiting_on].filter(Boolean); if (bits.length) m.append(document.createTextNode(bits.join(" · ")));
+        if (m.childNodes.length) d.append(m);
+        r.append(b, d); tk.append(r);
+      });
+    });
+  }
+  async function setDone(t, done) {
+    const status = done ? "done" : "open", prev = local[t.id];
+    local[t.id] = status; render();
+    try {
+      await mobDoc().collection("actions").add({ t: "status", id: t.id, status, at: new Date().toISOString() });
+    } catch (e) { if (prev) local[t.id] = prev; else delete local[t.id]; render(); toast("Couldn't save that tick. Try again in a moment."); return; }
+    undo = () => setDone(t, !done);
+    toast(done ? "Done: " + t.title : "Reopened: " + t.title, true);
+  }
+  function toast(text, canUndo) {
+    $("toastmsg").textContent = text; $("toastundo").hidden = !canUndo; $("toast").classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("show"), 5000);
+  }
+  $("toastundo").onclick = () => { $("toast").classList.remove("show"); if (undo) { const u = undo; undo = null; u(); } };
+  mobDoc().onSnapshot((d) => { if (d.exists) { snap = d.data(); for (const id of Object.keys(local)) { const t = (snap.tasks || []).find((x) => x.id === id); if (!t || t.status === local[id]) delete local[id]; } render(); } }, () => {});
+  mobDoc().collection("actions").onSnapshot((q) => { pend = {}; q.docs.forEach((d) => { pend[d.id] = 1; }); render(); }, () => {});
+  render();
+  return true;
+}
+
+// ================= start =================
+if (!desktop?.fs && (await phoneView())) {
+  // the phone (or any browser) with a copy waiting: show it
+} else if (!desktop?.fs) {
+  $("noapp").hidden = false;
+  const ist = desktop ? await desktop.install.state().catch((e) => "error: " + e.message) : "desktop features not available here";
+  $("istate").textContent = "Install state here: " + ist;
+  if (ist === "available") { $("install").hidden = false; $("install").onclick = () => desktop.install.request().catch(() => {}); }
+} else {
+  desktop.app.dock.setIcon(drawAppIcon()).catch(() => {});
+  const ok = LS.get("mode") === "app" && (await desktop.permissions.state("overlay").catch(() => "")) === "granted"
+    && (await desktop.permissions.state("full-access").catch(() => "")) === "granted";
+  if (ok) startApp(); else startSetup();
+}
+}
+</script>
+</body>
+</html>

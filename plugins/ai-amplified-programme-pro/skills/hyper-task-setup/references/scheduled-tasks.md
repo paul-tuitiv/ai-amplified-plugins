@@ -21,7 +21,7 @@ So:
 2. Ask the person to open the task in the desktop app (sidebar → Scheduled), add their
    `AI-Amplified-Programme` folder, and approve. Wait for them to say done.
 3. `list_triggers` and confirm `derived_state.folders` now lists the folder.
-4. Make sure the Hyper Task app is running, `fire_trigger`, wait a few minutes, then **check the run
+4. Make sure the Hyper Task app is running (the rail is on the screen edge), `fire_trigger`, wait a few minutes, then **check the run
    saved something**: a new file in `hyper-task/bridge/inbox/done/` (merged) and a fresh "inbox: merged"
    line in `app/hypertask.log`. A file left in `bridge/inbox/` means the app isn't running; one in
    `bridge/inbox/failed/` was refused (the log says why). A run that says "succeeded" proves nothing on
@@ -47,8 +47,7 @@ today, so a second task only adds a second notification. Use the prompt verbatim
 
 ## Connectors on the task
 The scheduled task inherits the connectors connected to the account. Before creating it, make sure the
-ones `render_setup.py` listed are connected (Gmail / Google Calendar, or Microsoft 365 / Outlook). Bridge
-sources need none.
+ones `render_setup.py` listed are connected (Gmail / Google Calendar, or Microsoft 365 / Outlook).
 
 Tell the person in one sentence which approval setting the task got (the create result reports
 `permission_mode`). If runs will ask for approval, they can switch the task to automatic approval in

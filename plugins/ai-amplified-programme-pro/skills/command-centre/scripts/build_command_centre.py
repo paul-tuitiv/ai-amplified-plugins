@@ -27,7 +27,6 @@ Sources (single source of truth, nothing hard-coded):
 Usage:
     python build_command_centre.py <workspace_root>                     both outputs; prints the html path
     python build_command_centre.py <workspace_root> --view-only         cc-view.json only (fast, for the app)
-    python build_command_centre.py --app-page <out.html>                the empty live page for the Hyper Task app
 """
 
 import sys, os, re, json, datetime, base64, mimetypes
@@ -300,13 +299,8 @@ def write_atomic(path, text):
 
 
 def main(argv):
-    if len(argv) >= 2 and argv[0] == "--app-page":
-        template = open(TEMPLATE, encoding="utf-8").read()
-        write_atomic(argv[1], fill(template, None, "pro"))
-        print(os.path.abspath(argv[1]))
-        return
     if not argv:
-        sys.exit("usage: build_command_centre.py <workspace_root> [--view-only]  |  --app-page <out.html>")
+        sys.exit("usage: build_command_centre.py <workspace_root> [--view-only]")
     workspace = os.path.abspath(argv[0])
     inspection = inspect_workspace(workspace)
     if not inspection["safe"]:

@@ -9,8 +9,8 @@ Writes (never overwrites an existing file unless --force):
   ASSISTANT_RULES.md, app/config.json,
   prompts/sweep.txt   (the scheduled-task prompt, ready to use; from 0.12.9 the first sweep of the day
                        also writes the morning briefing, so there is no prompts/briefing.txt)
-Then the setup skill copies the app, data and schema files and builds app/dashboard.html (the Command
-Centre page) with the command-centre skill's builder: build_command_centre.py --app-page.
+Then the setup skill copies the data and schema files and publishes the Hyper Task app (an installed
+Claude artifact, built by app-artifact/build_artifact.py), which reads app/config.json.
 
 answers.json:
 {
@@ -19,8 +19,8 @@ answers.json:
   "folder": "/Users/sam/Documents/Leadership/AI-Amplified-Programme/hyper-task",
                                           absolute path of the Hyper Task folder: always the hyper-task folder
                                           inside the person's AI-Amplified-Programme folder
-  "email": "gmail",                       gmail | outlook (Microsoft 365 connector) | apple-mail (Mac) | outlook-desktop (Windows)
-  "calendar": "google",                   google | outlook (Microsoft 365 connector) | apple-calendar (Mac) | outlook-desktop (Windows)
+  "email": "gmail",                       gmail | outlook (Microsoft 365 connector)
+  "calendar": "google",                   google | outlook (Microsoft 365 connector)
   "timezone": "Europe/London", "locale": "en-GB",
   "strapline": "Three things. Done well.",
   "accent": "#2d5bd7",                    main brand colour; the rest is derived
@@ -44,7 +44,7 @@ answers.json:
 import argparse, colorsys, json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from providers import EMAIL, CALENDAR, BRIDGE_FRESH
+from providers import EMAIL, CALENDAR
 
 HERE = Path(__file__).parent
 PERSONAL = re.compile(r"home|family|personal|health|kids|child|life|house|private", re.I)
@@ -138,6 +138,11 @@ def check(a):
         sys.exit("folder must be the hyper-task folder inside AI-Amplified-Programme, e.g. .../AI-Amplified-Programme/hyper-task")
     if a.get("rail") and not re.fullmatch(r"#[0-9a-fA-F]{6}", a["rail"]): sys.exit("rail must be a #rrggbb colour")
     if a["computer"] not in ("mac", "windows"): sys.exit("computer must be mac or windows")
+    gone = {"apple-mail", "outlook-desktop", "apple-calendar"}
+    for kind in ("email", "calendar"):
+        if a[kind] in gone:
+            sys.exit(f"{kind} '{a[kind]}' was read by the native Hyper Task app, which is no longer part of the plugin "
+                     "(0.13.0). Choose a connector source: " + ", ".join(EMAIL if kind == "email" else CALENDAR))
     if a["email"] not in EMAIL: sys.exit("email must be one of: " + ", ".join(EMAIL))
     if a["calendar"] not in CALENDAR: sys.exit("calendar must be one of: " + ", ".join(CALENDAR))
     for kind, table in (("email", EMAIL), ("calendar", CALENDAR)):
@@ -192,9 +197,6 @@ def main():
     folder_name = re.split(r"[\\/]", folder)[-1]
     prog_name = re.split(r"[\\/]", folder)[-2]          # AI-Amplified-Programme: the folder the scheduled tasks attach
     computer = "Mac" if a["computer"] == "mac" else "Windows PC"
-    bridge_files = [f for f, on in (("bridge/mail-inbox.json", em["bridge"]), ("bridge/calendar.json", ca["bridge"])) if on]
-    fresh = BRIDGE_FRESH.format(files=" and ".join(bridge_files), owner=owner) if bridge_files else ""
-    bridge = {"mail": em["bridge"], "calendar": ca["bridge"]}
     v = {"OWNER": owner, "TIMEZONE": a["timezone"], "LOCALE": a["locale"],
          "STRAPLINE": a.get("strapline", "Three things. Done well.").replace('"', "'"),
          "ACCENT": accent, "AREAS_TABLE": table, "AREA_RULES": rules,
@@ -204,14 +206,13 @@ def main():
          "BRAND_JSON": json.dumps(brand), "RAIL_BRAND_JSON": json.dumps(rail_brand), "MONEY_ON": "true" if a.get("money", True) else "false",
          "EMAIL_NAME": em["name"], "CALENDAR_NAME": ca["name"], "SOURCES": em["source"] + "\n" + ca["source"],
          "HABITS_JSON": json.dumps([{"id": "h%d" % (i + 1), "name": str(n)[:80]} for i, n in enumerate((a.get("habits") or [])[:8])]),
-         "BRIDGE_JSON": json.dumps(bridge), "COMPUTER": computer, "FOLDER": folder, "FOLDER_NAME": folder_name, "PROG_NAME": prog_name,
-         "CALENDAR_URL": {"outlook": "https://outlook.office.com/calendar/view/day", "outlook-desktop": "",
-                          "apple-calendar": ""}.get(a["calendar"], "https://calendar.google.com/calendar/u/0/r/day"),
-         "FRESH_STEP": fresh, "EMAIL_STEP": em["step"].format(owner=owner), "CALENDAR_STEP": ca["step"].format(owner=owner),
+         "COMPUTER": computer, "FOLDER": folder, "FOLDER_NAME": folder_name, "PROG_NAME": prog_name,
+         "CALENDAR_URL": {"outlook": "https://outlook.office.com/calendar/view/day"}.get(a["calendar"], "https://calendar.google.com/calendar/u/0/r/day"),
+         "EMAIL_STEP": em["step"].format(owner=owner), "CALENDAR_STEP": ca["step"].format(owner=owner),
          "DRAFT_STEP": em["draft"], "CALENDAR_FALLBACK": ca["fallback"]}
     write(out / "ASSISTANT_RULES.md", fill((T / "ASSISTANT_RULES.template.md").read_text(encoding="utf-8"), v), o.force)
     write(out / "prompts/sweep.txt", fill((T / "sweep.prompt.txt").read_text(encoding="utf-8"), v), True)
-    print("connectors needed: " + (", ".join(sorted({x for x in (em["connector"], ca["connector"]) if x})) or "none (the app exports email and calendar)"))
+    print("connectors needed: " + (", ".join(sorted({x for x in (em["connector"], ca["connector"]) if x}))))
     for tpl, dest in (("config.template.json", "app/config.json"),):
         text = fill((T / tpl).read_text(encoding="utf-8"), v)
         json.loads(text)                         # fail loudly on broken JSON

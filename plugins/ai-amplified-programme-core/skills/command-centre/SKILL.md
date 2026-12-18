@@ -40,7 +40,7 @@ mode and works at phone width. The tab bar holds five tabs; the rest sits in the
 Everything company-specific is data-driven; there is **no hard-coded business content in the template**.
 On a fresh install every tab shows a clean empty state with the phrase that fills it.
 
-**Where it can be edited.** Inside the Hyper Task desktop app (Pro) the page is live: ticks, pins, moves,
+**Where it can be edited.** Inside the Hyper Task app (Pro; it slides out of the rail) the page is live: ticks, pins, moves,
 drafts and habit ticks save straight to the files. Everywhere else (the snapshot file, Core) it is
 read-only and chat is the edit surface: Claude edits the right source and rebuilds.
 
@@ -127,8 +127,9 @@ than spoon-feeding; no corporate jargon or AI filler.
   watches it and pushes it into the live page within seconds. `--view-only` writes just this (fast).
 - **`command-center.html`** — a self-contained snapshot: the page with the view and a copy of the live
   files (tasks, schedule, habits, people…) baked in. Opens anywhere, changes nothing.
-The app's own page (`hyper-task/app/dashboard.html`) is the same template with nothing baked in, built by
-hyper-task-setup with `--app-page` and locked; it never needs rebuilding for data changes.
+The Hyper Task app's own page is the same template with nothing baked in, published inside the app (the
+person's Hyper Task artifact) by hyper-task-setup; it never needs rebuilding for data changes. From 0.13.0
+there is no page file in `hyper-task/app/` (an old `dashboard.html` there is unused).
 
 Earlier notes, still true:
 
@@ -189,7 +190,8 @@ unless they produce something the user should see.
      `python3 "<plugin-root>/shared/migrate_programme.py" "<workspace-root>"` before building. It moves
      any tasks still in `command-centre-data.json` into `hyper-task/tasks.json` (backed up first; it does
      nothing once done). Say one line only if it moved tasks. If `hyper-task/app/VERSION` is missing or
-     older than this plugin, say so in one line and offer the hyper-task-setup **Update** steps.
+     older than this plugin, or `hyper-task/app/artifact.json` is missing (the earlier native app), say so
+     in one line and offer the hyper-task-setup **Update** steps.
 
 ### Step 1 — Confirm workspace
 Verify an `AI-Amplified-Programme/` folder exists at the project root. If
@@ -259,5 +261,5 @@ dashboard shows the detail.
   `starter-data.json`.
 - To re-theme or restructure the dashboard, edit
   `assets/command-centre-template.html` in the plugin (keep the `/*__BAKED__*/` and `/*__EDITION__*/`
-  markers intact), then rebuild; for Hyper Task users also rebuild the app page through the
-  hyper-task-setup Update steps (it is a locked file).
+  markers intact), then rebuild; for Hyper Task users the change reaches their app when hyper-task-setup
+  Update republishes it (raise `VERSION` in its `host.html`).

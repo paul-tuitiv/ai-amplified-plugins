@@ -37,9 +37,7 @@ Every sweep, briefing and Claude session follows these rules. No exceptions.
    original email or event.
 8. **Approved senders only.** Never open, read, preview, search for or summarise an email unless its sender
    is {{OWNER}} or on `../context/approved-senders.json` (an exact address, or everyone at a listed domain
-   or its subdomains). If that file is missing or unreadable, read no email at all and say so. On Apple Mail
-   and desktop Outlook the Hyper Task app exports approved senders' mail only; never go looking for the
-   rest. On Gmail or Microsoft 365, put the sender filter in the search itself and check each result's
+   or its subdomains). If that file is missing or unreadable, read no email at all and say so. Put the sender filter in the search itself and check each result's
    sender again before opening it; open a thread only when every message in it is from {{OWNER}} or an
    approved sender. Calendar events organised by anyone else: title, time, place and attendee names only,
    never the description, notes or attachments. Only {{OWNER}} adds senders, in a live conversation or with
@@ -53,8 +51,7 @@ Every sweep, briefing and Claude session follows these rules. No exceptions.
 
 
 ## New senders (Gmail)
-On Apple Mail and desktop Outlook the Hyper Task app keeps the waiting list itself; on Gmail the sweep
-reports new senders from the email step's metadata-only search in its change file (`pending_senders`), and
+On Gmail the sweep reports new senders from the email step's metadata-only search in its change file (`pending_senders`), and
 the app merges them into `app/pending-senders.json`.
 - Use only the metadata-only search (sender address and date). Never open, preview or summarise these emails.
 - One entry per address: `{"from": "<lower-cased address>", "from_name": "", "date": "<its newest message
@@ -112,7 +109,6 @@ Write it complete in one go (or as `<id>.json.tmp` renamed to `<id>.json`); the 
  "people":  [{"id": "p004", "set": {"last_contact": {...}, "radar": {...}}}, {"new": {"name", "side", "first_contact", "radar", ...}}],
  "last_radar": "<ISO time; only when the radar step ran>",
  "pending_senders": [{"from", "from_name", "date", "count"}],
- "draft_requests":  [{"id": "r<YYYYMMDDHHMMSS><n>", "to", "subject", "body"}],
  "files":   {"schedule.json": {<whole file>}, "state.json": {<whole file>}, "briefing.json": {<whole file>}},
  "summary": "<the run's 3–5 line summary>"}
 ```
@@ -127,8 +123,8 @@ Leave out any section with nothing in it. What the app does with each:
 - **people**: only `last_contact` (kept if later), `first_contact` (only if empty) and `radar` change; a `new`
   person is added with `starred: false` unless someone with that name is already there.
 - **pending_senders**: merged as "New senders (Gmail)" says.
-- **draft_requests**: appended to `bridge/draft-requests.json` with `status: "pending"`, then the app asks the
-  mail bridge to create them.
+- **draft_requests**: not used from 0.13.0 (they asked the earlier app's mail bridge for a draft); leave it
+  out. Create drafts with the email connector.
 - **files**: `schedule.json`, `state.json` and `briefing.json` are replaced whole. No other file can be.
 
 ## Areas

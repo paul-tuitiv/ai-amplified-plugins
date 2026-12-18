@@ -6,15 +6,18 @@ session ends. Warm, plain English; the person may never have used a connector or
 
 ## Block 0. Is this for you?
 Explain in three lines:
-> Hyper Task sits on the edge of your screen. Three times a day Claude reads your email and
+> Hyper Task sits on the edge of your screen, as an app you install from Claude. Three times a day Claude reads your email and
 > calendar, turns what matters into tasks, drafts replies for you to approve (it never sends), and
 > keeps your Command Centre live: tick a task there or on the rail and it saves straight away.
 > The first sweep each morning also writes you a short briefing.
 
 Then ask:
 1. **Which computer?** Mac / Windows PC. (Record as `computer`: `mac` or `windows`.)
-   - On Windows, Hyper Task draws its rail natively, sits in the system tray, and opens the dashboard
-     in a Microsoft Edge window. It needs Edge (built into Windows 10 and 11) and nothing else.
+   - Hyper Task runs inside the Claude desktop app on either, as an installed app: the rail on the right
+     edge of the main screen, the Command Centre sliding out of it, an icon in the menu bar (Mac) or tray
+     (Windows). It needs the Claude desktop app and nothing else.
+   - On a Team or Enterprise plan, ask now whether their admin allows full access for the organisation's
+     own installed apps (SKILL.md → Before you start); if they don't know, say they may need to ask.
    - The Command Centre follows the computer's light or dark mode; so does the rail.
 2. **Do you want it?** Yes / Show me what it looks like first / Not now.
 
@@ -33,16 +36,15 @@ from `my-voice.md`, what matters from `my-objectives.md`. Say which files you us
    `~/Documents/Hyper Task`), say you'll move it in (SKILL.md → "Moving an older Hyper Task in").
 
 ## Block 1b. Email and calendar
-6. **Which email do you use?** Offer only what fits their computer (see `references/providers.md`):
-   - Gmail (Mac or Windows) — needs the Gmail connector.
-   - Outlook / Microsoft 365 (Mac or Windows) — needs a Microsoft 365 / Outlook connector. Search the
-     connector registry for one; if none is available to them, offer the local option instead.
-   - Apple Mail (Mac) — read on the Mac by the Hyper Task app. Covers every account added to Mail,
-     including iCloud, Gmail, Exchange and Outlook.com.
-   - Outlook desktop app (Windows, classic Outlook) — read on the PC by the Hyper Task app.
-   Record as `email`: `gmail`, `outlook`, `apple-mail` or `outlook-desktop`.
-7. **Which calendar?** Same options: `google`, `outlook`, `apple-calendar`, `outlook-desktop`.
-   Mixing is fine (e.g. Gmail with Apple Calendar).
+6. **Which email do you use?** (see `references/providers.md`):
+   - Gmail — needs the Gmail connector.
+   - Outlook / Microsoft 365 — needs a Microsoft 365 / Outlook connector. Search the connector registry
+     for one; if none is available to them, say so plainly: the sweep can't read their email yet.
+   - Apple Mail or the classic Outlook desktop app: can't be read from 0.13.0. Ask which account sits
+     underneath (Google or Microsoft 365) and use that connector.
+   Record as `email`: `gmail` or `outlook`.
+7. **Which calendar?** `google` or `outlook`, the same way. Mixing is fine (e.g. Outlook mail with
+   Google Calendar).
 
 ## Block 2. Areas (up to 5, suggested from a scan)
 8. **Scan first, then suggest.** Once email and calendar are connected, read (read only) roughly the

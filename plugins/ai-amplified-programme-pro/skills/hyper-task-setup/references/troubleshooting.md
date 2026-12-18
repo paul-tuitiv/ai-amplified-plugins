@@ -1,79 +1,46 @@
 # Troubleshooting
 
+From 0.13.0 Hyper Task is one installed Claude app (D32). Its log is `app/hypertask.log`; every line is
+tagged with the app version (`artifact 0.3.1: …`). Its setup screen (menu bar or tray icon → Settings…)
+shows each permission, the folder and whether the earlier app is still running.
+
+## The app
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| "This only works as an installed app" | The artifact was opened in a browser or the Claude window, not from its installed icon | In the Claude desktop app, the menu next to the artifact's title → Install as app, then open it from its own icon. |
+| No "Install as app" in the menu | Claude's sign-in needs refreshing | Sign out of Claude and in again (or follow a "needs a new sign-in" banner), then look again. |
+| Full access shows "unavailable", with no Allow button | Most often a different organisation is selected in Claude from the one the app was installed under. Otherwise: on a Team or Enterprise plan an admin hasn't allowed full access for the organisation's own installed apps; or Claude hasn't been fully restarted since; or the app was set up from another account | The setup screen lists these in order. Switch organisation in Claude and press **Check again**; or ask the admin to turn it on, then quit Claude completely (not just close the window) and open it again; or set the app up again from the person's own account. |
+| "Not found" or "No hyper-task/tasks.json in …" while full access is unavailable | Without full access the app can't look in any folder, so every folder looks empty | Fix full access first (above). |
+| "No hyper-task/tasks.json in …" with full access granted | The wrong folder was chosen or typed | Press **Choose folder…** and pick `AI-Amplified-Programme` (or the folder it sits in), or use **Find it for me**. |
+| "The earlier Hyper Task app is still running" | The native app (0.12.x) is still running | Press **Stop the earlier app**. If it stays "running", ask them to double-click **Stop Hyper Task** in the hyper-task folder (if it is still there), then **Check again**. |
+| Nothing on the screen edge | The window is hidden, or the app isn't running | Menu bar / tray icon → Show the rail. No icon: open Hyper Task from its own icon. |
+| Hyper Task doesn't start after a restart | Not set to start with the computer | Mac: right-click its Dock icon → Options → Open at Login. Windows: Settings… → Start with Windows. |
+| Change files pile up in `bridge/inbox/` | The app isn't running (or the computer was asleep) | Open it; it merges them in order within a few seconds. |
+| A change file is in `bridge/inbox/failed/` | It was refused (bad format, or it tried to replace a file it may not) | `app/hypertask.log` has an "inbox: refused" line with the reason. Nothing was changed. |
+| Log says "inbox: … waiting: tasks.json is unreadable" | `tasks.json` is broken | Fix it (`python3 app/schema/validate.py tasks.json`); the waiting change files merge on the next tick. |
+| Ticks on the dashboard don't stick | Full access lost (e.g. after a new version), or `tasks.json` invalid | Settings… shows the permissions; run `python3 app/schema/validate.py tasks.json` and fix what it reports. |
+| It asks for permissions again | A new version was published (each version asks once) | Expected after an update. Allow them again. |
+| The rail column goes solid instead of see-through | Fixed in artifact 0.2.0 | Update. |
+| The Command Centre panel is too big or small | It keeps the size they last dragged | Drag its left edge, bottom edge or corner; double-click a handle to reset. |
+| The alert won't go away | An open or in_progress task is still `urgent` | Mark it done on the dashboard, or use the menu "I've seen it, go back to sleep". |
+| No briefing notification | Notifications not allowed for Hyper Task or for Claude | Allow them in Settings… (permissions) and in the computer's notification settings. |
+| Two briefing notifications each morning | The old `Hyper Task: morning briefing` task (0.12.8 or older) is still there | Delete it: Claude desktop app → Scheduled → Hyper Task: morning briefing → ⋯ → Delete (or ask Claude to "update Hyper Task", which removes it). |
+| No briefing today | No sweep has run today yet, or every sweep today failed to save | Check the sweep's runs in Scheduled, and `bridge/inbox/failed/`. The next sweep that saves writes it. |
+| Runs work in the morning but not at night | The computer was asleep | Mac: System Settings → Energy → "Prevent automatic sleeping when the display is off". Windows: Settings → System → Power → Sleep: Never when plugged in. |
+| Phone shows "N tick(s) waiting for your computer" | The desktop app isn't running | They're applied the next time it runs. |
+| Phone view is empty or says it's off | The phone switch is off in the desktop app's Settings, or the desktop app hasn't run since | Turn it on in Settings… on the computer, then wait a few seconds. |
+
+## Scheduled runs
+
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | A scheduled run says "succeeded" but no file changed | The run had no folder attached | Have the person attach the folder to the task in the desktop app (sidebar → Scheduled → task → folders) and approve. Fire it again and check file modification times. Never trust "succeeded" alone. |
 | Run output says "No folders are connected to this device" | Same as above | Same as above. Re-creating the task with a `folders` field does not help. |
-| Run says "device_bash isn't available" (0.12.7 or older) | The computer gives Claude file tools but no shell (seen on Windows) | Update to 0.12.8 or later: runs then save through a change file with the file tools. |
-| Change files pile up in `bridge/inbox/` | The Hyper Task app isn't running | Start it; it merges them in order within a few seconds. |
-| A change file is in `bridge/inbox/failed/` | It was refused (bad format, or it tried to replace a file it may not) | `app/hypertask.log` has an "inbox: refused" line with the reason. Nothing was changed. |
-| Log says "inbox: … waiting: tasks.json is unreadable" | `tasks.json` is broken | Fix it (`python3 app/schema/validate.py tasks.json`); the waiting change files merge on the next tick. |
-| Nothing appears on the screen edge | The app isn't running | Double-click `Start Hyper Task.command`. Check `app/hypertask.log` for a fresh "started" line. |
-| No rail, the background job shows as running at full CPU, and `app/hypertask.log` is empty (0.12.9 or older, seen on an Intel Mac with macOS 15) | The app hung before its first line: macOS's JavaScript bridge couldn't create executable memory for the app's Objective-C callback class (`ObjC.registerSubclass` → libffi `ffi_closure_alloc` looping in `dlmmap`) | Update to 0.12.10 or later, then double-click `Start Hyper Task.command`. From 0.12.10 the app uses no Objective-C callbacks at all. |
-| No rail; the log ends `rail page loaded`, then `NSInternalInconsistencyException … null is not an object` (0.12.10) or `… undefined is not an object` (0.12.11) `(evaluating 'app.nextEventMatchingMask…')`, and the background job's last terminating signal is `Abort trap: 6` (0.12.10 to 0.12.12, seen on Apple Silicon with macOS 26.6.2; on 0.12.12 the first log line wrongly says `Intel`) | The app crashed sending the rail its first data: it handed macOS JavaScript `null` (0.12.10) or `$()` (0.12.11) as "no reply wanted", the JavaScript bridge wrapped it in a callback, and WebKit then called it | Update to 0.12.13 or later, then double-click `Start Hyper Task.command`. The first log line should end `Apple Silicon (arm64)`. |
-| Mac (0.12.10–0.12.13): the rail's buttons work, but clicks on its open panel go to the window behind; ticks, "seen" marks and Open dashboard do nothing | Messages from the rail stopped reaching the app a few seconds after start (the page-to-app channel through the page title) | Update to 0.12.14. If it still happens, look for a `bridge:` line in `app/hypertask.log` and run Diagnose. |
-| Mac (0.12.15 or older): no rail after logging in or a restart; Diagnose shows the background job with `last exit code = 78` (EX_CONFIG) and nothing new in `app/hypertask.log`; change files wait in `bridge/inbox/` | macOS would not let the background starter (launchd) open its log file inside Documents, so the app never ran. Login Items being on does not prevent this. Once the app runs it can write in Documents normally | Update to 0.12.16 or later, then double-click `Start Hyper Task.command`. The starter now logs to `~/Library/Logs/HyperTask/launchd.log`, and Start says whether the app is really running. |
-| Log stops at `startup: building the rail window …` or says `the rail page has not loaded` | macOS's web view (WebKit) did not start | Restart the Mac and start Hyper Task again. If it persists, run **Diagnose Hyper Task** and send `app/diagnose.txt` to Tuitiv. |
-| macOS says the start script can't be opened | Gatekeeper on a downloaded file | Right-click the file → Open → Open. Only needed once. |
-| Dashboard shows the old layout after an update | The app still has the old page loaded | Double-click `Start Hyper Task.command` again to restart it. |
-| Ticks on the dashboard don't stick | App stopped, or `tasks.json` invalid | Restart the app; run `python3 app/schema/validate.py tasks.json` and fix what it reports. |
-| The alert won't go away | An open or in_progress task is still `urgent` | Mark it done on the dashboard, or use the rail menu "I've seen it, go back to sleep". |
-| Runs work in the morning but not at night | The Mac was asleep | System Settings → Energy → turn on "Prevent automatic sleeping when the display is off". |
-| No briefing notification | macOS notifications are off for Script Editor / osascript | System Settings → Notifications → allow them. |
-| Two briefing notifications each morning | The old `Hyper Task: morning briefing` task (0.12.8 or older) is still there; from 0.12.9 the first sweep writes the briefing | Delete it: Claude desktop app → Scheduled → Hyper Task: morning briefing → ⋯ → Delete (or ask Claude to "update Hyper Task", which removes it). |
-| No briefing today | No sweep has run today yet, or every sweep today failed to save | Check the sweep's runs in Scheduled, and `bridge/inbox/failed/`. The next sweep that saves writes it. |
+| The sweep says email or calendar couldn't be read | The connector isn't connected in that session, or (from 0.12.x) the source was Apple Mail, Apple Calendar or classic Outlook | Reconnect the connector. For the old local sources, run Update: it offers to switch to a connector. |
 
-To stop Hyper Task completely: double-click `Stop Hyper Task.command`. Files are never deleted.
-
-## Windows
-
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| "Windows protected your PC" on the .cmd | SmartScreen on a downloaded file | More info → Run anyway. Start Hyper Task.cmd then clears the download mark from the other files. |
-| No tray icon | Hidden in the overflow area, or the app isn't running | Click the ^ arrow by the clock; drag the icon onto the taskbar. Check `app\hypertask.log`. |
-| Dashboard opens in a normal browser tab | Edge not found | Edge is built into Windows 10/11; repair it, or use the tab (it works the same). |
-| The rail is missing | Hidden from the tray menu, or `rail: false` in `app\config.json` | Tray icon → "Show or hide the rail". Drag it up or down to move it; the position is remembered. |
-| Notifications don't appear | Focus assist / Do not disturb, or notifications off for Windows PowerShell | Settings → System → Notifications. |
-| Antivirus flags hypertask.ps1 | Unsigned script | It only listens on 127.0.0.1 and reads/writes the Hyper Task folder; allow it, or ask IT. |
-
-## Email and calendar bridge (Apple Mail / Calendar, classic Outlook)
-
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| `bridge/` stays empty | The app isn't running, or the source isn't set | Check `app/config.json` → `bridge`, restart the app, look for `bridge:` lines in the log. |
-| Log says "Not authorised to send Apple events" | Permission declined | System Settings → Privacy & Security → Automation → allow osascript for Mail and Calendar. |
-| Log says "Outlook is not available" | Classic Outlook not installed, or the new Outlook is in use | Use classic Outlook, or switch the source to the Microsoft 365 / Outlook connector. |
-| Sweep summary says the export is old | The computer was asleep or the app was closed | Keep it awake at sweep times (see SKILL.md step 6). |
-| Calendar is slow or unresponsive and the fan runs; the first calendar export takes many minutes (Apple Calendar) | Calendar answers each export by searching every event in every calendar, every 15 minutes by default | Set `"calendar_every": "off"` (or e.g. `60`) in `app/config.json` → `bridge`, and leave out calendars you don't need with `"skip_calendars"` or `"calendars"`; `bridge/calendars.json` shows the seconds each took. 0.12.17 or later; re-run `lock.py` after the change. |
-| A sweep's refresh request isn't picked up for a while (Mac) | An export is still running (the first Apple Calendar export can take a long time) | The log says `bridge: a sweep asked for fresh data; it runs when the … export now running finishes`. It runs straight after. |
-| `events: TypeError: null is not an object (evaluating 'app.nextEventMatching…')` in the log (Intel Mac) | WebKit calling the app's empty reply handler after each rail update. Harmless | Nothing to do. From 0.12.17 it is logged once, then as an hourly count. (0.12.10 logged it as `loop:` many times.) |
-| A regular meeting is missing (Apple Calendar) | Repeating events that began before today | Known limit; use the Google or Microsoft connector for that calendar if it matters. |
-
-
-## Windows: app starts but no rail and no tray icon
-Usually a `.ps1` file has lost its UTF-8 marker (first three bytes `EF BB BF`), so Windows PowerShell 5.1
-misreads £/€ and the script fails to parse. Check with `head -c3 app/rail-ui.ps1 | xxd -p` (should be `efbbbf`);
-re-copy the files from `assets/app-windows/` byte for byte. Run **Debug Hyper Task** to see the error on screen.
-
-## Security check stopped the app
-The log (`app/hypertask.log`) or a notification says "Hyper Task stopped: … changed outside setup" or
-"No security record". Run `python3 assets/lock.py "<folder>" --verify` to see which files. Fix it with
-the **Update** steps (fresh copies from the plugin, then re-lock). Never hand-edit a script to get past
-the check, and never re-record fingerprints over a changed script.
-A warning about `ASSISTANT_RULES.md`, `prompts/` or a config file means the file steering Claude changed;
-show the person the difference and only re-record if they confirm the change was theirs.
-
-## Windows: debugging
-Use the shipped **Debug Hyper Task** (runs the app in a visible window so errors show) and **Diagnose
-Hyper Task** (writes `app\diagnose.txt`). Don't write new helper scripts on the person's computer.
-
-## Mac: debugging
-Use the shipped **Diagnose Hyper Task.command** (from 0.12.9; writes `app/diagnose.txt`, then ask Claude to
-"check Hyper Task"). It runs `osascript … hypertask.js "<folder>" --check`, which prints each startup step
-and quits. Don't write new helper scripts on the person's computer.
-
-## Rail and dashboard disagree on light / dark
-From 0.12.9 the app is the source of truth: the dashboard's sun/moon choice is saved in `app/.theme`, and
-"follow the computer" means the computer's own setting (Windows: Settings → Personalisation → Colours →
-app mode), sent to both the rail and the dashboard. Before 0.12.9 the Windows dashboard followed Edge's own
-appearance setting, which can differ from Windows, so the rail and the dashboard could disagree.
+## The earlier native app (0.12.x and older)
+The native Mac and Windows apps (`hypertask.js`, `hypertask.ps1`, the Start/Stop/Debug/Diagnose files and
+`lock.py`) are no longer part of the plugin. If someone still runs one, the fix for any problem with it is
+**Update**, which moves them to the Hyper Task app and puts the old files in `_backup-<date>/native-app/`.
+To stop the old app by hand: double-click **Stop Hyper Task** in the hyper-task folder.

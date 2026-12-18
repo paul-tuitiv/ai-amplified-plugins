@@ -1,23 +1,13 @@
 """Email and calendar sources Hyper Task supports, and the wording each one puts into the
-rules and the scheduled-task prompts. One place to add a provider later."""
+rules and the scheduled-task prompts. One place to add a provider later.
 
-BRIDGE_FRESH = (
-    "   Fresh data first: write the current time (ISO 8601) to bridge/refresh-request (as FILES says), then check every "
-    "15 seconds, for up to 2 minutes, until the export ({files}) has an exported_at later than that time (re-read it each "
-    "time: with device_bash, or by copying it again with device_stage_files). The Hyper Task app on {owner}'s computer does "
-    "the export, so it must be running. If nothing refreshes, use the newest export there is, and if it is more than a "
-    "day old say so on the first line of your summary.\n")
-
-BRIDGE_DRAFT = (
-    "Save it as a draft in {app}: add {{\"id\":\"r<YYYYMMDDHHMMSS><n>\",\"to\":...,\"subject\":...,\"body\":...}} to "
-    "the change file's draft_requests; once the app has merged the change file it hands the request to {app}. In the "
-    "drafts entry set link to null and bridge_request to that id. After step 10, if the change file was merged, read "
-    "bridge/draft-requests.json once more and say \"Draft failed: <subject>\" in your summary for any of your requests "
-    "whose status is \"failed\".")
+From 0.13.0 every source is read by Claude through a connector. Apple Mail, Apple Calendar and classic
+Outlook were read by the native apps' exporters, which went with the native apps (D32); they come back
+when the artifact app gets its own exporters (PARKING-LOT)."""
 
 EMAIL = {
     "gmail": {
-        "name": "Gmail", "computers": ["mac", "windows"], "connector": "Gmail", "bridge": None,
+        "name": "Gmail", "computers": ["mac", "windows"], "connector": "Gmail",
         "step": ("   Email (Gmail connector): Read ../context/approved-senders.json first: only mail from its `owner` addresses or `approved` entries (an exact address, or everyone at a listed domain or its subdomains) may be opened. If the file is missing or unreadable, read no email at all and say so on the first line of your summary. Search the inbox for messages newer than tasks.json → "
                  "last_sweep (if missing, the last 2 days) with the sender filter in the query itself: "
                  "`in:inbox after:<date> from:(a@x.com OR b@y.com OR @acme.com)`, splitting into several searches of "
@@ -46,7 +36,7 @@ EMAIL = {
         "source": "- Email: **Gmail**, through the Gmail connector. Task links are Gmail thread URLs.",
     },
     "outlook": {
-        "name": "Outlook", "computers": ["mac", "windows"], "connector": "Microsoft 365 / Outlook", "bridge": None,
+        "name": "Outlook", "computers": ["mac", "windows"], "connector": "Microsoft 365 / Outlook",
         "step": ("   Email (Microsoft 365 / Outlook connector): Read ../context/approved-senders.json first: only mail from its `owner` addresses or `approved` entries (an exact address, or everyone at a listed domain or its subdomains) may be opened. If the file is missing or unreadable, read no email at all and say so on the first line of your summary. Use the Outlook mail tools available in "
                  "this session to list inbox messages received after tasks.json → last_sweep (if missing, the last 2 "
                  "days), filtering by sender in the request itself when the tool allows it. From any list, open only "
@@ -61,33 +51,11 @@ EMAIL = {
                    "not listed for approval on this source yet: it is only added once the connector is confirmed to list "
                    "messages with sender and date and no subject or preview. Approve people in chat."),
     },
-    "apple-mail": {
-        "name": "Apple Mail", "computers": ["mac"], "connector": None, "bridge": "apple",
-        "step": ("   Email (Apple Mail, exported by the Hyper Task app): read bridge/mail-inbox.json (the last 3 days, newest "
-                 "first; the app exports approved senders only, so never look for other mail in Mail); skip messages "
-                 "older than tasks.json → last_sweep. Use \"message://%3C<id>%3E\" as the task link "
-                 "(it opens the message in Mail). For voice, read bridge/mail-sent.json."),
-        "draft": BRIDGE_DRAFT.format(app="Apple Mail"),
-        "source": ("- Email: **Apple Mail** on the Mac (every account added to Mail). The Hyper Task app exports the last "
-                   "3 days to `bridge/mail-inbox.json` and recent sent mail to `bridge/mail-sent.json`; drafts are "
-                   "requested through `bridge/draft-requests.json`."),
-    },
-    "outlook-desktop": {
-        "name": "Outlook (desktop app)", "computers": ["windows"], "connector": None, "bridge": "outlook",
-        "step": ("   Email (classic Outlook, exported by the Hyper Task app): read bridge/mail-inbox.json (the last 3 days, "
-                 "newest first; the app exports approved senders only, so never look for other mail in Outlook); skip "
-                 "messages older than tasks.json → last_sweep. Use \"outlook:<id>\" as the task link. "
-                 "For voice, read bridge/mail-sent.json."),
-        "draft": BRIDGE_DRAFT.format(app="Outlook"),
-        "source": ("- Email: **classic Outlook** on Windows. The Hyper Task app exports the last 3 days to "
-                   "`bridge/mail-inbox.json` and recent sent mail to `bridge/mail-sent.json`; drafts are requested "
-                   "through `bridge/draft-requests.json`."),
-    },
 }
 
 CALENDAR = {
     "google": {
-        "name": "Google Calendar", "computers": ["mac", "windows"], "connector": "Google Calendar", "bridge": None,
+        "name": "Google Calendar", "computers": ["mac", "windows"], "connector": "Google Calendar",
         "step": ("   Calendar (Google Calendar connector): list events for today plus the next 2 days. For an event "
                   "organised by someone who is not {owner} or an approved sender, use only its title, time, place and "
                   "attendee names; never read its description, notes or attachments."),
@@ -95,7 +63,7 @@ CALENDAR = {
         "source": "- Calendar: **Google Calendar**, through the Google Calendar connector.",
     },
     "outlook": {
-        "name": "Outlook calendar", "computers": ["mac", "windows"], "connector": "Microsoft 365 / Outlook", "bridge": None,
+        "name": "Outlook calendar", "computers": ["mac", "windows"], "connector": "Microsoft 365 / Outlook",
         "step": ("   Calendar (Microsoft 365 / Outlook connector): list events for today plus the next 2 days. For an event "
                  "organised by someone who is not {owner} or an approved sender, use only its title, time, place and "
                  "attendee names; never read its description, notes or attachments. If no Outlook "
@@ -103,20 +71,5 @@ CALENDAR = {
                  "summary, and carry on with the other steps (leave schedule.json out of \"files\" so the existing one stays)."),
         "fallback": "check the Outlook calendar for today yourself through the Microsoft 365 / Outlook connector (read only).",
         "source": "- Calendar: **Outlook (Microsoft 365)**, through the Microsoft 365 / Outlook connector.",
-    },
-    "apple-calendar": {
-        "name": "Apple Calendar", "computers": ["mac"], "connector": None, "bridge": "apple",
-        "step": ("   Calendar (Apple Calendar, exported by the Hyper Task app): read bridge/calendar.json (today plus 2 days). "
-                 "Repeating events that started before today may be missing from it; if {owner} usually has a regular "
-                 "meeting that isn't there, don't invent it."),
-        "fallback": "read bridge/calendar.json for today (the Hyper Task app exports it).",
-        "source": ("- Calendar: **Apple Calendar** on the Mac (every calendar added to it), exported by the Hyper Task app "
-                   "to `bridge/calendar.json`. Repeating events that began before today may be missing."),
-    },
-    "outlook-desktop": {
-        "name": "Outlook calendar (desktop app)", "computers": ["windows"], "connector": None, "bridge": "outlook",
-        "step": "   Calendar (classic Outlook, exported by the Hyper Task app): read bridge/calendar.json (today plus 2 days).",
-        "fallback": "read bridge/calendar.json for today (the Hyper Task app exports it).",
-        "source": "- Calendar: **classic Outlook** on Windows, exported by the Hyper Task app to `bridge/calendar.json`.",
     },
 }
