@@ -27,6 +27,11 @@ another Claude is running setup on the client's behalf (for example in a project
 passes questions on), it must pass each question to the client and wait; a guess, or "I've gone with UK
 English, which you can change later", is a bug.
 
+**Running in a thread of a project?** If setup runs in its own thread or task while the client talks
+to another Claude in the main chat, the cards, pages and folder prompts appear in that thread. Say so
+first, in one line the client will see: "Open the 'Set up AI Amplified' thread and follow setup there:
+the pages and the folder prompt appear in it."
+
 **The page comes before the questions.** After the language card, the client sees the welcome page
 before anything else is asked (Step 1b). Questions that need the computer or a folder (which computer,
 which folder, folder access) may come first only because nothing can be written without them; keep
@@ -94,6 +99,14 @@ is not showing a page. Use the first of these that this app offers, and check it
 4. Only if none of these exist, or each failed twice: give the file's full path as a link and say in one
    line that this app can't open the page itself.
 
+**In a Claude project, a page never opens by itself:** a published page arrives as a card the client
+must click. So when this app can draw a widget in the conversation (a "show widget" or inline HTML/SVG
+tool), first draw a **short version** of the page there, readable without opening anything: the heading,
+for the welcome page the licence note in full and the steps (happening now, straight after), for the
+completion page what's in place, what's next and the project text. Use the app's theme colours, not the
+page's own. Then make the full page (2 above) and add one line: "Click the card below for the full
+page." Tested in a project thread on 23 December 2026: the widget shows at once; the page card stays closed.
+
 If you're running setup for someone else (for example as a thread in a project, with another Claude
 talking to the client), the page must reach the client, not you: use 2 and put the page's link in what
 you send back.
@@ -143,8 +156,43 @@ Do this before saying anything beyond one line ("Setting up AI Amplified…"). D
 - If the connected folder **is** the programme folder (it's named `AI-Amplified-Programme` and holds
   `context/`, `hyper-task/` or `command centre/`), ask them to connect the folder above it instead,
   and wait.
-- No folder connected at all: ask them to choose one with the folder picker (**Add folder** in the
-  Claude app), ideally inside Dropbox, Google Drive, iCloud Drive or OneDrive, and wait.
+- No folder connected at all: see **0c**. Don't ask them to type a path.
+
+**0c. No folder yet: one card, one Allow.** First make sure there's no programme already on this
+computer, so the new folder never becomes a second programme beside an old one: look at folder **names
+only** (no access needed where this app can list names, for example a directory listing that returns
+names without contents) in `~/Documents`, `~/Dropbox`, `~/Library/CloudStorage/*`, iCloud Drive
+(`~/Library/Mobile Documents/com~apple~CloudDocs`) and their subfolders up to three levels, for a folder
+named `AI-Amplified-Programme`. If you find one, ask "Is this your programme?" with its full path; on yes,
+request access to the folder that contains it and go on to 0b (an update, Step 2). Look nowhere else, and
+don't open what you find.
+
+If there's none, offer a new folder in one card that shows the **full location**, so they accept it in
+one press:
+
+- **Question:** "Where shall I put your AI Amplified folder?"
+- **"Documents/<name>"** (recommended): "A new folder at `~/Documents/<name>` (Windows:
+  `C:\Users\<you>\Documents\<name>`)." `<name>` is the Claude project's name if you know it, otherwise
+  "AI Amplified". Make it safe as a folder name (no `/ \ : * ? " < > |`).
+- **"Dropbox/<name>"** (only if `~/Dropbox` or a Dropbox folder in `CloudStorage` exists; same for
+  iCloud Drive, Google Drive or OneDrive, at most one cloud option): "Same, inside Dropbox, so it's on
+  your other computers too."
+- **"Somewhere else"**: then ask once, in words, for the folder that should hold it.
+
+The default place is `~/Documents`. If `AI-Amplified-Programme/my-customisations.md` on another computer
+or the client's own words name another place (for example "under AI Projects"), use that as the
+recommended option instead.
+
+Then create it with one permission prompt. Folder access can only be given to a folder that exists, so
+request access to the **place** (for example `~/Documents`), with the reason "to create your AI Amplified
+folder, <name>, and work only in it". If `<name>` already exists there and isn't empty, don't use it:
+offer `<name> 2`. Create the folder, then work only inside it from here on, and say so in one line
+("I'll only work in Documents/<name>"). Where this app has an **Add folder** button with the computer's
+own folder window (the Claude desktop app), you may offer that instead of the card, but never ask them to
+type a path when a card will do.
+
+There's no tool for setup to open the Mac or Windows folder window itself (checked in a Claude project,
+23 December 2026), so the card plus one Allow prompt is the shortest way.
 
 Run the safety check on the workspace: `python3 "<plugin-root>/hooks/workspace_guard.py" "<workspace>"`.
 If it says `"safe": false`, explain the reason in one line and ask for another folder.
