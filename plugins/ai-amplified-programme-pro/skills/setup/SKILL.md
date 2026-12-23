@@ -18,19 +18,35 @@ _Part of the AI Amplified Programme by [tuitiv.ai](http://tuitiv.ai)_
 
 ## Asking questions
 
-Use a choice card (the `AskUserQuestion` tool, or whatever choice tool this app offers) for every
-question in this skill. Keep labels short (1 to 5 words), use the description for the trade-off, and
-ask one question at a time.
+Use a choice card (the `AskUserQuestion` tool, a decision card, or whatever choice tool this app
+offers) for every question in this skill. Keep labels short (1 to 5 words), use the description for the
+trade-off, and ask one question at a time. If there's no choice tool, ask in plain words and wait.
+
+**Never answer a setup question for the client.** Not the language, not the rail, not their name. If
+another Claude is running setup on the client's behalf (for example in a project where a coordinator
+passes questions on), it must pass each question to the client and wait; a guess, or "I've gone with UK
+English, which you can change later", is a bug.
+
+**The page comes before the questions.** After the language card, the client sees the welcome page
+before anything else is asked (Step 1b). Questions that need the computer or a folder (which computer,
+which folder, folder access) may come first only because nothing can be written without them; keep
+them to one line each.
+
+**Stay in this workspace.** Work only in the workspace folder the client chose. Never ask for access to
+another folder, and never read, copy or compare another programme or Hyper Task folder on the computer
+(their own, a test copy, a colleague's), unless the client asks you to in so many words. If you notice
+one, you may say so in one line; don't act on it.
 
 **Setup stops only for these.** Everything else runs straight through without asking "shall I
 continue?":
 
-1. The language card (Step 1).
+1. The language card (Step 1), then the welcome page goes on screen (Step 1b).
 2. The update card, when an older programme is found (Step 2), or "used AI Amplified before?" when
    nothing is found (Step 2).
 3. The rail card (Step 3, Pro).
 4. The folder picker or a folder-access request, when the folder isn't connected yet.
 5. Permission prompts the app shows (folder access, the scheduled-task card in Step 10).
+6. The client's full name for the licence Terms, only if their profile doesn't give it (Step 5).
 
 Choices made during an update (moving outputs, the client's own CLAUDE.md sections) are asked as
 part of the update card's steps; they are the client's data, so they always get a card.
@@ -60,10 +76,24 @@ Write every message in this skill in the client's spelling once they've chosen (
 
 ## Showing a page
 
-Several steps show the client an HTML page. Show it with this app's tool for showing a file to the
-user, if it has one (for example a "present files" or "send file" tool), using the path that tool
-accepts. If there's no such tool, or it fails twice, give the file's full path as a link in one line
-and carry on. Never stop setup because a page couldn't be shown.
+Setup shows two pages: the welcome page (what's being set up) and the completion page. They are the
+client's first sight of the programme, so **showing them is not optional**: a file path in a sentence
+is not showing a page. Use the first of these that this app offers, and check it worked:
+
+1. **A tool that shows a file to the user** (Cowork's "present files", a "send file" tool, or similar),
+   with the path form that tool accepts. Some need the path as the shell sees it, not the computer's
+   path; if it refuses one form, try the other.
+2. **Attach the file to your reply,** where your messages can carry files (an attachment or outputs
+   option on the tool you reply with). If it can only attach files from its own folder, copy the page
+   there first, then attach it.
+3. **Publish it as a private page** with this app's artifact or page tools, when it has them (the pages
+   are single self-contained HTML files, so publish the file unchanged), and give the link. It stays
+   private to the client. Use this only when 1 and 2 aren't available.
+4. Only if none of these exist, or each failed twice: give the file's full path as a link and say in one
+   line that this app can't open the page itself.
+
+Show the page in the same reply as one short line about it ("Here's what I'm setting up for you"). Don't
+stop setup because a page couldn't be shown, but don't skip trying either.
 
 ## Where things go (programme format 2)
 
@@ -148,6 +178,27 @@ client also names another language for their outputs, write that on the "Other l
 
 ---
 
+### Step 1b: Put the welcome page on screen (new installs)
+
+On a new install (`new` in Step 0, or no programme folder yet), show the welcome page **now**, before
+any other question, so the client can see what's being set up while you work. Skip it on an update or
+repair.
+
+Create `<workspace>/Programme Setup/` if missing and write the page:
+
+```bash
+python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme Setup/ai-amplified-welcome.html" \
+  --phase welcome --name "<first name>" --spelling <uk|us>
+```
+
+Use the first name from the client's profile, or "there". Show it (see "Showing a page") with one line,
+for example "Here's what I'm setting up for you." Then carry straight on.
+
+If Step 2 then finds their programme in another folder, tell them in one line that the
+`Programme Setup` folder just made here can be deleted; nothing else was written.
+
+---
+
 ### Step 2: New, current or update (Change 12)
 
 **`new` (nothing found):** ask once:
@@ -207,16 +258,7 @@ rail" (hyper-task-setup).
 
 ### Step 4: The folders and files
 
-**4a. Welcome page.** Create `<workspace>/Programme Setup/` if missing and write the page:
-
-```bash
-python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme Setup/ai-amplified-welcome.html" \
-  --phase welcome --name "<first name>" --spelling <uk|us>
-```
-
-Use the first name from the user profile, or "there". Show the page (see "Showing a page") with one
-line, for example "Here's what I'm setting up for you." Then carry straight on. Skip the page on an
-update or repair.
+**4a. Welcome page.** Already shown in Step 1b on a new install.
 
 **4b. The old programme name (only if `AI-Amplified-Exec-Programme/` exists).** This moves a folder
 that may contain irreplaceable context, so one hard rule governs it:
@@ -295,7 +337,9 @@ The template is `<plugin-root>/skills/setup/references/Tuitiv-AI-Amplified-Plugi
 `{{LICENSEE_NAME}}` and `{{INSTALL_DATE}}`.
 
 1. If `Programme Setup/Tuitiv-AI-Amplified-Plugin-Terms.md` exists, skip this step: never re-stamp.
-2. Otherwise substitute the client's full name (or the literal `Licensee`) and today's date
+2. The name: use the client's full name from their profile. Ask for it only when you don't have it,
+   with one line on why ("It's stamped once on your licence terms"), after the welcome page is showing.
+3. Otherwise substitute the client's full name (or the literal `Licensee`) and today's date
    (`YYYY-MM-DD`), and write the stamped file to `Programme Setup/`. For example:
 
    ```bash
@@ -395,18 +439,25 @@ scheduled-task tool here, tell them they can say "context review" at the start o
 
 ---
 
-### Step 11: What's next
+### Step 11: Start with their voice, then Hyper Task
 
-- **Pro, `rail = yes`, no Hyper Task yet:** go straight on into the `hyper-task-setup` skill (no
-  extra question; they chose the rail in Step 3). Its folder goes inside the programme folder.
-- **Pro, `rail = no`, no Hyper Task yet:** go straight on into `hyper-task-setup` in its
-  "Command Centre only" mode (tasks, sweeps, no app).
-- **Pro, update, Hyper Task exists:** run the hyper-task-setup **Update** steps now; they keep the
-  client's settings and `my-customisations.md`.
-- **Then (everyone):** suggest one capture skill to start with. Voice capture is usually best: "Say
-  'capture my voice' and bring 10 to 15 things you've written." On Pro, mention in one line that
-  People Context ("set up people context") is ready when they are, best after Hyper Task. Don't start
-  it unasked.
+Setup ends by starting the programme, not with a list of suggestions.
+
+1. **Voice first (everyone, new installs).** The voice profile shapes everything Claude writes for them,
+   so lead straight into it. Say in two lines what it is and why it's first, then run the
+   `voice-capture` skill from its first step (it asks for their writing samples, which gives the
+   client a natural place to stop). Don't ask "would you like to?" first; if they say "later", stop
+   and tell them "say 'capture my voice' any time".
+   Skip on an update or repair, or if `context/my-voice.md` already exists.
+2. **Then Hyper Task (Pro).** When voice capture is finished, or the client has put it off:
+   - `rail = yes`, no Hyper Task yet: go on into the `hyper-task-setup` skill (no extra question;
+     they chose the rail in Step 3).
+   - `rail = no`, no Hyper Task yet: go on into `hyper-task-setup` in its "Command Centre only" mode.
+   - Update, Hyper Task exists: run the hyper-task-setup **Update** steps; they keep the client's
+     settings and `my-customisations.md`. On an update, do this before step 3 below.
+   Hyper Task setup stays in this workspace folder (see "Stay in this workspace").
+3. **Then (everyone):** one line on what comes next: the other capture skills (role, business,
+   objectives), and on Pro, People Context ("set up people context"), best after Hyper Task.
 
 ---
 

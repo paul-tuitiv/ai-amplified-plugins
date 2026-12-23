@@ -100,6 +100,15 @@ the folder must stay at `AI-Amplified-Programme/hyper-task`. `render_setup.py` r
 - **Connectors:** Gmail and Google Calendar, or a Microsoft 365 / Outlook connector, must be connected
   before you create the scheduled task (`references/providers.md`). Apple Mail, Apple Calendar and the
   classic Outlook desktop app can't be used from 0.13.0 (they were read by the earlier native app).
+- **Stay in this workspace.** Work only in the programme folder setup used (the connected workspace).
+  Never ask for access to another folder, and never read or copy areas, voice, senders or settings from
+  another programme or Hyper Task folder on the computer, unless the client asks in so many words. Start
+  from the interview (`references/interview.md`) and the context files in this workspace.
+- **The app is already installed on this computer** for another programme folder (the client says so,
+  or the artifact tools list a "Hyper Task" app): one app serves one folder. Ask once, with a card:
+  **"Use it for this workspace"** (the app's Settings → Choose folder… points it here; the other folder
+  keeps its files but loses the rail until it's switched back) or **"Keep it where it is"** (this
+  workspace runs Command Centre only for now; "add the rail" later). Don't publish a second app.
 - Keep a visible task list so they can follow progress.
 
 ## Which mode

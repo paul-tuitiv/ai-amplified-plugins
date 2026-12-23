@@ -226,7 +226,10 @@ path as a link). Then say:
 > it, plus the lessons in your corrections file. When I get something wrong, tell me and I'll offer to
 > add a lesson, so it keeps getting closer."
 
-If `my-stakeholders.md` doesn't exist, offer `stakeholder-map-capture` next, in one line.
+**Started from setup?** If this ran straight after `setup` on Pro and Hyper Task isn't set up yet (no
+`AI-Amplified-Programme/hyper-task/` folder), go on into the `hyper-task-setup` skill now, as setup's
+Step 11 says, using the rail choice in `AI-Amplified-Programme/config.json`. Otherwise, if
+`my-stakeholders.md` doesn't exist, offer `stakeholder-map-capture` next, in one line.
 
 ---
 
