@@ -4,16 +4,16 @@
     "setup": {
       "section": "base",
       "name": "Setup",
-      "desc": "Initialise the AI Amplified Programme workspace — folder structure, CLAUDE.md instructions. Safe to re-run.",
-      "outputs": "Folder structure + CLAUDE.md",
-      "triggers": "\"set up my workspace\", \"initialise the programme\"",
+      "desc": "Set up or update the AI Amplified Programme workspace: language, folders, the AGENTS.md start file, and the Terms. Finds an existing programme and offers an update. Safe to re-run.",
+      "outputs": "Folder structure + AGENTS.md",
+      "triggers": "\"set up my workspace\", \"update my workspace\", \"I'm on a new computer\"",
       "reads": []
     },
     "chief-of-staff": {
       "section": "base",
       "name": "Chief of Staff",
       "desc": "The programme's judgment layer. Reads every context file, the command centre and its own journal, runs the Five-C Diagnostic (Coherence, Currency, Coverage, Concentration, Contradiction), then answers your question and reports the two or three things you didn't ask. Say \"COS,\" before any question.",
-      "outputs": "CoS Brief → outputs/CoS/",
+      "outputs": "CoS Brief → Outputs/CoS/",
       "triggers": "\"COS, …\", \"chief of staff view\", \"stress test this\", \"what would my chief of staff say\"",
       "reads": [
         "business-context",
@@ -64,7 +64,7 @@
       "section": "base",
       "name": "Advisory Council",
       "desc": "Five standing voices — Contrarian, Money, Operator, Customer, Realist — plus a specialist off the bench, argue your plan out between themselves and come back with two or three sharp, attributed objections. No setup needed.",
-      "outputs": "In-conversation; optional note → outputs/Council/",
+      "outputs": "In-conversation; optional note → Outputs/Council/",
       "triggers": "\"convene the council\", \"advisory council\", \"poke holes in this\"",
       "reads": [
         "business-context",
@@ -79,7 +79,7 @@
       "section": "base",
       "name": "Brainstorm",
       "desc": "Structured diverge-then-converge ideation that prevents generic AI brainstorming. 15–25 ideas across four vantage points, then pressure-tested to a shortlist.",
-      "outputs": "HTML dashboard → outputs/",
+      "outputs": "HTML dashboard → Outputs/",
       "triggers": "\"brainstorm\", \"help me think through\", \"give me options\"",
       "reads": [
         "my-voice",
@@ -91,7 +91,7 @@
       "section": "base",
       "name": "Consultant",
       "desc": "McKinsey-style consulting deck — pyramid-principle, hypothesis-led, MECE findings, 'so what' headlines — answering one specific business question.",
-      "outputs": "Branded PowerPoint → strategy/",
+      "outputs": "Branded PowerPoint → Outputs/Strategy/",
       "triggers": "\"strategic review\", \"consulting deck\", \"board review\"",
       "reads": [
         "business-context",
@@ -105,7 +105,7 @@
       "section": "base",
       "name": "Frontend Slides",
       "desc": "Animation-rich, single-file HTML presentations. Loads brand-context and my-voice so the deck looks and sounds like you.",
-      "outputs": "Single-file HTML deck → outputs/",
+      "outputs": "Single-file HTML deck → Outputs/",
       "triggers": "\"HTML presentation\", \"browser slides\", \"animated slides\"",
       "reads": [
         "brand-context",
@@ -116,7 +116,7 @@
       "section": "base",
       "name": "Board Pack",
       "desc": "Professional board packs as HTML or PowerPoint. Adapts tone per board member from your stakeholder map; reuses prior pack structure and parses uploaded financials.",
-      "outputs": "Board pack (HTML / PPTX) → outputs/",
+      "outputs": "Board pack (HTML / PPTX) → Outputs/",
       "triggers": "\"board pack\", \"board papers\", \"prepare for the board\"",
       "reads": [
         "business-context",
@@ -130,7 +130,7 @@
       "section": "base",
       "name": "Tough Conversations",
       "desc": "Prep for high-stakes conversations using RAFT, tactical empathy and Nonviolent Communication. Drafts opening lines and one clean request.",
-      "outputs": "Prep doc → outputs/",
+      "outputs": "Prep doc → Outputs/",
       "triggers": "\"difficult conversation\", \"I need to tell…\", \"deliver bad news\"",
       "reads": [
         "my-voice",
@@ -147,12 +147,43 @@
       "reads": [],
       "edition": "pro"
     },
+    "context-review": {
+      "section": "base",
+      "name": "Context review",
+      "desc": "The monthly safety net for your context: what's due, short before-and-after changes for your approval, duplicates removed, files kept to size, last month's work written to recent-work.md, and your outputs tidied.",
+      "outputs": "context/recent-work.md, updated context files",
+      "triggers": "\"context review\", \"monthly review\", \"tidy my context\"",
+      "reads": [
+        "my-objectives",
+        "my-stakeholders",
+        "my-preferences",
+        "corrections",
+        "examples"
+      ]
+    },
+    "organise-files": {
+      "section": "base",
+      "name": "Organise files",
+      "desc": "Finds files outside Outputs or in the wrong category, and index lines that are missing, then proposes every move as one list. Moves only what you approve and never deletes.",
+      "outputs": "Outputs/ tidied, Outputs/_index.md",
+      "triggers": "\"organise my files\", \"tidy my outputs\", \"fix my index\"",
+      "reads": []
+    },
+    "idea-brain": {
+      "section": "base",
+      "name": "Idea Brain",
+      "desc": "One place for your raw ideas and notes, in your own words: capture on the fly, take notes at events, and start every post, talk or plan from your own material.",
+      "outputs": "context/idea-brain/ideas.md",
+      "triggers": "\"idea: …\", \"add to my brain\", \"what's in my brain about X\", \"brain review\"",
+      "reads": [],
+      "edition": "pro"
+    },
     "communication": {
       "section": "base",
       "name": "Communication",
       "roadmap": true,
       "desc": "Draft emails, LinkedIn posts, messages and memos in your voice. Adapts tone to audience and channel.",
-      "outputs": "Documents and messages → outputs/",
+      "outputs": "Documents and messages → Outputs/",
       "triggers": "\"draft an email\", \"write a post\"",
       "reads": [
         "my-voice",
@@ -319,6 +350,63 @@
       "usedBy": [
         "consulting-report",
         "board-pack"
+      ]
+    },
+    {
+      "id": "my-preferences",
+      "name": "my-preferences",
+      "filename": "my-preferences.md",
+      "frequency": "As needed",
+      "createdBy": "setup",
+      "desc": "Your language, standing preferences, fact-checking and what never to do. Read at the start of every conversation.",
+      "usedBy": []
+    },
+    {
+      "id": "corrections",
+      "name": "corrections",
+      "filename": "corrections.md",
+      "frequency": "Monthly review",
+      "createdBy": "voice-capture",
+      "desc": "Lessons for writing and working as you, added only when you ask or agree. Kept to about 30.",
+      "usedBy": [
+        "communication",
+        "board-pack",
+        "frontend-slides"
+      ]
+    },
+    {
+      "id": "examples",
+      "name": "examples",
+      "filename": "examples.md",
+      "frequency": "As needed",
+      "createdBy": "setup",
+      "desc": "Approved work to copy, by type: the best teacher of how you like things done.",
+      "usedBy": [
+        "communication",
+        "board-pack"
+      ]
+    },
+    {
+      "id": "recent-work",
+      "name": "recent-work",
+      "filename": "recent-work.md",
+      "frequency": "Monthly",
+      "createdBy": "context-review",
+      "desc": "What was made and decided last month, and what's still open.",
+      "usedBy": [
+        "chief-of-staff"
+      ]
+    },
+    {
+      "id": "idea-brain",
+      "name": "idea-brain",
+      "filename": "idea-brain/ideas.md",
+      "frequency": "As needed",
+      "createdBy": "idea-brain",
+      "desc": "Your raw ideas and notes, in your own words. Only ever added to.",
+      "usedBy": [
+        "brainstorm",
+        "frontend-slides"
       ]
     },
     {

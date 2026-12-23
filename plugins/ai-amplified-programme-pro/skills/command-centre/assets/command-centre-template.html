@@ -1142,7 +1142,7 @@ function rObjectives(){
 function rMetrics(){
   const M=V.metrics||[],P=V.pipeline||{},icp=V.icp||{};
   $('#v-metrics').innerHTML=`<div class="ph"><div><div class="eyebrow">${ic('metrics','style="width:14px;height:14px"')}Strategy · Metrics</div><h1>The <em>numbers</em> that matter.</h1>
-    <p>Kept in your command centre data file. Tell Claude a new figure and the page rebuilds.</p></div></div>
+    <p>Kept in your command ${SP()?'center':'centre'} data file. Tell Claude a new figure and the page rebuilds.</p></div></div>
     ${M.length?`<div class="tiles">${M.map(m=>`<div class="tile glass" data-focus="${esc(m.id||'')}"><div class="lab">${esc(m.label)}</div><div class="val">${esc(m.value)}</div>${m.delta?'<span class="delta '+(m.bad?'bad':'')+'">'+esc(m.delta)+'</span>':''}${sparkline(m.series,200,34,m.bad)}${m.source?'<div class="src">'+esc(m.source)+(m.updated?' · '+esc(fmtDay(m.updated)):'')+'</div>':''}</div>`).join('')}</div>`:
       '<div class="card glass"><div class="empty">No metrics yet. Tell Claude the handful of numbers you steer by, for example <b>add a metric: annual recurring revenue £12.6m, up 3% this month</b>.</div></div>'}
     <div class="bento" style="margin-top:16px">
@@ -1231,7 +1231,7 @@ function rSetup(){
 function rMap(){const M=V.map||{base:[],capture:[],context:[]};
   const badge=s=>({built:['on','Available'],captured:['on','Captured'],'not-started':['plan','Not started'],planned:['plan','Planned'],pro:['pro','Pro version']}[s]||['plan',s]);
   const nodes=a=>a.map(n=>{const b=badge(n.status);return `<div class="mnode glass ${n.status==='pro'||n.status==='planned'?'dim':''}"><div class="t">${esc(n.name)}<span class="status ${b[0]}">${esc(b[1])}</span></div><div class="d">${esc(n.desc||'')}</div>${n.triggers?'<div class="tiny">Say: '+esc(String(n.triggers).replace(/"/g,''))+'</div>':''}</div>`;}).join('');
-  $('#v-map').innerHTML=`<div class="ph"><div><div class="eyebrow">${ic('map','style="width:14px;height:14px"')}Programme map</div><h1>Everything you <em>can</em> ask for.</h1><p>Generated from the installed plugin, so it never goes stale.</p></div></div>
+  $('#v-map').innerHTML=`<div class="ph"><div><div class="eyebrow">${ic('map','style="width:14px;height:14px"')}${SP()?'Program map':'Programme map'}</div><h1>Everything you <em>can</em> ask for.</h1><p>Generated from the installed plugin, so it never goes stale.</p></div></div>
     <h3 style="margin:8px 4px 12px;font-size:15px">Skills</h3><div class="mgrid">${nodes(M.base||[])}</div>
     <h3 style="margin:22px 4px 12px;font-size:15px">Capture</h3><div class="mgrid">${nodes(M.capture||[])}</div>
     <h3 style="margin:22px 4px 12px;font-size:15px">Context files</h3><div class="mgrid">${nodes(M.context||[])}</div>`;}
@@ -1248,6 +1248,7 @@ function rWorkflows(){const W=V.workflows||[];
 
 /* ---------- navigation ---------- */
 const STRAT=[['objectives','Objectives'],['metrics','Metrics'],['risks','Risks'],['competitors','Competitors']];
+const SP=()=>!!(V&&V.meta&&V.meta.spelling==='us');      // 0.14.0: US spelling for the page's own words
 const MENU=[['setup','Setup'],['map','Programme map'],['sources','Connected sources'],['workflows','Workflows']];
 function tabs(){const t=[['today','Today'],['tasks',hasStore()?'Hyper Task':'Tasks'],['people','People'],['strategy','Strategy']];if(hasStore())t.push(['life','Life']);return t;}
 function views(){return [...tabs().filter(t=>t[0]!=='strategy'),...STRAT,...MENU];}
@@ -1296,7 +1297,7 @@ function applyBrand(){const b=V.brand||{},c=b.colors||{},key=JSON.stringify(b).l
   if(b.logoDataUri&&/^data:image\//.test(b.logoDataUri))$('#brandSlot').innerHTML='<img class="co" src="'+esc(b.logoDataUri)+'" alt="'+esc(b.company||'')+'">';
   $('#brandPill').textContent=b.company||(EDITION==='pro'?'Pro':'Core');
   if(b.faviconDataUri&&/^data:image\//.test(b.faviconDataUri))$('#favicon').setAttribute('href',b.faviconDataUri);
-  document.title=(b.company?b.company+' · ':'')+'Command Centre';}
+  document.title=(b.company?b.company+' · ':'')+(SP()?'Command Center':'Command Centre');MENU[1][1]=SP()?'Program map':'Programme map';}
 
 /* ---------- theme ---------- */
 let THEME=store('theme')||'';   // the person's choice from the toggle; '' = follow the computer

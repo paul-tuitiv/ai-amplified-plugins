@@ -1,480 +1,435 @@
 ---
 name: setup
 description: >
-  Initialise the AI Amplified Programme workspace — create the folder structure,
-  write or append the CLAUDE.md instructions, stamp and place the licence Terms, and
-  confirm everything is ready. Run this once when first installing the plugin into a
-  new project, and again on a new computer or after moving from another AI tool: it finds
-  the existing programme folder and picks up where the user left off. Use this skill whenever the user says "set up my workspace",
-  "initialise the programme", "set up AI Amplified", "create the folder structure",
-  "I'm on a new computer", "I've moved from ChatGPT", or any
-  request to scaffold or bootstrap the AI Amplified Programme environment. Safe
-  to re-run — it will not overwrite existing context files, an existing CLAUDE.md, or
-  an already-stamped Terms file.
+  Set up, update or move the AI Amplified Programme workspace: the programme folder, the
+  Outputs folder, the AGENTS.md start file, the context files, the stamped licence Terms
+  and the text for the Claude project. One door for everything: it first looks for an
+  existing programme and, when it finds an older one, offers to update it instead of
+  installing again. Use whenever the user says "set up AI Amplified", "set up my
+  workspace", "install AI Amplified", "update my workspace", "update AI Amplified",
+  "I've installed the new plugin", "initialise the programme", "I'm on a new computer",
+  "I've moved from ChatGPT", or asks to scaffold, upgrade or bootstrap the programme.
+  Safe to re-run: it never overwrites a context file, the client's own rules or an
+  already-stamped Terms file.
 ---
 
-# Setup — AI Amplified Programme
+# Setup and update: AI Amplified Programme
 _Part of the AI Amplified Programme by [tuitiv.ai](http://tuitiv.ai)_
 
 ## Asking questions
 
-Whenever this skill needs input from the user, prefer the `AskUserQuestion` tool over open-ended prose questions.
+Use a choice card (the `AskUserQuestion` tool, or whatever choice tool this app offers) for every
+question in this skill. Keep labels short (1 to 5 words), use the description for the trade-off, and
+ask one question at a time.
 
-- Offer 2–4 concrete options per question, plus the automatic "Other" fallback for free-text answers
-- Use `multiSelect: true` only when the answers genuinely aren't mutually exclusive
-- Ask one question at a time unless several genuinely belong together (max 4 per call)
-- Keep option labels short (1–5 words) and use the `description` field to explain trade-offs
-- For inherently open-ended prompts (e.g. "describe X in your own words"), still surface a few common framings as options — the user can pick "Other" to type freely
+**Setup stops only for these.** Everything else runs straight through without asking "shall I
+continue?":
 
-Keep the warmth, intent, and probing depth of the questions in this skill — change only the *delivery*, from open prose to structured choices.
+1. The language card (Step 1).
+2. The update card, when an older programme is found (Step 2), or "used AI Amplified before?" when
+   nothing is found (Step 2).
+3. The rail card (Step 3, Pro).
+4. The folder picker or a folder-access request, when the folder isn't connected yet.
+5. Permission prompts the app shows (folder access, the scheduled-task card in Step 10).
 
----
+Choices made during an update (moving outputs, the client's own CLAUDE.md sections) are asked as
+part of the update card's steps; they are the client's data, so they always get a card.
 
-## Purpose
+> **Why there's no "say continue" pause any more (0.14.0).** Earlier versions showed the welcome page
+> and then waited for the client to reply before doing anything. That pause did two jobs: it made sure
+> the page was on screen before work began (the old Cowork sidebar could open it mid-flow, or not at
+> all), and it gave the client a moment to see what would be written before anything was. The language
+> card now comes first and gives that same moment, and the page is shown with whatever tool the app has,
+> so the pause only added a step. Don't put it back.
 
-This skill creates the workspace scaffolding that every other skill in the plugin depends on. It is designed to run once, but is safe to run again — it never overwrites existing files.
+## Editions
 
-It runs in two visual phases: a **welcome screen** before setup, and a **completion summary** after. All setup-time artefacts (the welcome page, the completion page, and the stamped Terms file) live in a top-level `Programme Setup/` folder so they don't clutter the workspace root.
+The same skill ships in Core and Pro. Steps marked **(Pro)** run only when this plugin has the
+`hyper-task` skill. Core installs never mention Hyper Task, the rail or the Idea Brain.
+
+## Language and the programme's name
+
+The client chooses **UK English** or **US English**. That choice sets the spelling of everything
+they read: these pages, the Command Centre, Hyper Task and their own documents. US clients see "AI
+Amplified **Program**" and "Command **Center**". Folder and file names never change: the folder is
+always `AI-Amplified-Programme/`, because every skill, script and the move-computer check rely on that
+name. Plugin screens are in English only, but the client can ask for their own outputs in another
+language; that goes in `context/my-preferences.md`.
+
+Write every message in this skill in the client's spelling once they've chosen (before that, UK).
+
+## Showing a page
+
+Several steps show the client an HTML page. Show it with this app's tool for showing a file to the
+user, if it has one (for example a "present files" or "send file" tool), using the path that tool
+accepts. If there's no such tool, or it fails twice, give the file's full path as a link in one line
+and carry on. Never stop setup because a page couldn't be shown.
+
+## Where things go (programme format 2)
+
+```
+<workspace folder>/                 ← the folder the client connects (ideally in cloud storage)
+  AI-Amplified-Programme/           ← what the programme knows
+    AGENTS.md                       ← the start file any AI reads first
+    my-customisations.md            ← the client's own rules; they win over the plugin's defaults
+    programme-version.json          ← format 2
+    config.json                     ← (Pro) the rail choice
+    _categories.json                ← the filing categories
+    context/  (my-preferences.md, corrections.md, examples.md, recent-work.md, refresh-state.json,
+               the capture files, idea-brain/ (Pro))
+    command centre/  hyper-task/ (Pro)  people/ (Pro)  archive/
+  Outputs/                          ← everything Claude makes, by category, with _index.md
+  Programme Setup/                  ← welcome and completion pages, the stamped Terms
+```
+
+There is no `CLAUDE.md` from 0.14.0. The Claude project's instructions point to AGENTS.md
+(Step 9), and that is the one way in.
 
 ## Procedure
 
-Follow these steps exactly, in order.
+Follow these steps in order. `<plugin-root>` is this plugin's folder; `<workspace>` is the folder that
+holds (or will hold) `AI-Amplified-Programme/`.
 
 ---
 
-### Step 1 — Welcome screen
+### Step 0: Find the workspace and any existing programme (silent)
 
-**This is the very first action of the skill.** Do not create folders, read files, write `CLAUDE.md`, or call any other tool first. The welcome page must be on screen before anything else happens — otherwise the user sees the work begin and the welcome page either appears mid-flow (confusing) or is missed entirely.
+Do this before saying anything beyond one line ("Setting up AI Amplified…"). Don't create anything.
 
-> **Two gotchas that make this surface step fail silently. Read these before you do anything else.**
->
-> **Gotcha 1 — `present_files` is a deferred tool.** Its schema is not loaded by default. Load it via `ToolSearch` with `select:mcp__cowork__present_files` BEFORE calling it. If you skip this, the call errors and you fall back to a markdown link, which is not equivalent.
->
-> **Gotcha 2 — `present_files` requires the sandbox mount path, NOT the host path.** This is the silent killer. `present_files` rejects host-style absolute paths like `/Users/<name>/Tuitiv.ai/...` with "not accessible on the user's computer", even when the file exists. It only accepts the bash-sandbox mount form, e.g. `/sessions/<session-id>/mnt/Tuitiv.ai/...`. The same path that works for `Read`/`Edit` (host-style) does NOT work for `present_files`. To get the right path: write the file via `bash` and pass the **bash-side absolute path** (the one starting with `/sessions/`) to `present_files` unchanged. Do not translate it to `/Users/...`.
+**0a. Which folder.** You can only see folders the client has connected. Look in this order:
 
-0. **Load the present_files tool schema.** Call `ToolSearch` with `query: "select:mcp__cowork__present_files"`. Do this even if you think it might already be loaded.
+- `AI-Amplified-Programme/` at the connected folder's root. (An old `AI-Amplified-Exec-Programme/`
+  counts too; Step 4 renames it.)
+- One to three levels down, in case they connected their whole Dropbox or Google Drive:
+  `find . -maxdepth 3 -type d -name "AI-Amplified-Programme" -not -path "*/archive/*"`. If found, the
+  workspace is the folder that contains it. Tell them, and ask them to connect that folder for future
+  sessions (the folder picker counts as one of setup's stops).
+- If the connected folder **is** the programme folder (it's named `AI-Amplified-Programme` and holds
+  `context/`, `hyper-task/` or `command centre/`), ask them to connect the folder above it instead,
+  and wait.
+- No folder connected at all: ask them to choose one with the folder picker (**Add folder** in the
+  Claude app), ideally inside Dropbox, Google Drive, iCloud Drive or OneDrive, and wait.
 
-1. **Resolve the workspace's sandbox mount path.** Run a one-line bash command to get it:
+Run the safety check on the workspace: `python3 "<plugin-root>/hooks/workspace_guard.py" "<workspace>"`.
+If it says `"safe": false`, explain the reason in one line and ask for another folder.
 
-   ```bash
-   readlink -f "$(pwd)/../Tuitiv.ai" 2>/dev/null || ls -d /sessions/*/mnt/*/ | head -n1
-   ```
+**0b. What's there.** Read `AI-Amplified-Programme/programme-version.json` and note:
 
-   Or simpler: just run the welcome script via bash with an absolute sandbox path you already know is valid (e.g. by listing `/sessions/*/mnt/`). Capture the resulting file path — you'll pass it to `present_files` verbatim.
+| What you find | State |
+| --- | --- |
+| No programme folder | `new` |
+| Format 2, `last_written_by` this plugin's version or newer | `current` |
+| Format 2 from an older plugin version | `older-plugin` |
+| Format 1, or no file but the folder has `context/` | `format-1` |
+| Format higher than 2 | `newer`: **write nothing.** Tell them: "Your programme was last used with a newer version of AI Amplified than the one installed here. Please install the latest plugin before we continue, so nothing gets written in an older format." Stop. |
 
-2. **Create the `Programme Setup/` folder** at the workspace root if it does not exist:
-
-   ```bash
-   mkdir -p "<sandbox-workspace>/Programme Setup"
-   ```
-
-3. **Generate the welcome page.** Save it inside `Programme Setup/`, using the bash-sandbox path:
-
-   ```bash
-   python scripts/welcome.py "<sandbox-workspace>/Programme Setup/ai-amplified-welcome.html" --phase welcome --name "<user's first name>"
-   ```
-
-   `<sandbox-workspace>` must be the `/sessions/.../mnt/<workspace>` form, NOT `/Users/...`. Use the user's first name if you know it (check the user profile). Fall back to "there" if unknown — do not block to ask.
-
-4. **Surface the page to the user — this is mandatory.** Call `mcp__cowork__present_files` with the **same sandbox path** you just wrote to (e.g. `/sessions/<id>/mnt/Tuitiv.ai/Programme Setup/ai-amplified-welcome.html`). Do not translate it to `/Users/...`. Do not pass a markdown `computer://` link. If the call errors, retry once with the schema reloaded; if it errors again, stop and tell the user the surfacing failed rather than silently moving on.
-
-5. In the chat message, keep it to one or two short lines. Example:
-
-   > Welcome to the AI Amplified Programme. Here's what we're about to set up — let me know when you're ready to proceed.
-
-6. **Wait for the user to confirm before continuing.** Do not begin Step 2 until they reply.
+Also note: does `context/my-preferences.md` say `Spelling:`? Does `hyper-task/` exist? Is there a
+`CLAUDE.md` in the workspace? Read the dates from the files themselves (`context/refresh-state.json`,
+modification times) for Step 2's message.
 
 ---
 
-### Step 1b — Look for an existing programme
+### Step 1: Language (first question)
 
-Users move between computers and between AI tools. Their programme lives in one folder,
-usually inside cloud storage (Dropbox, Google Drive, iCloud Drive or OneDrive), so it can
-follow them. Before creating anything, find out whether this user already has a programme.
-**The worst outcome is a returning user getting a second, empty programme on a new computer
-while their real one sits unused in their cloud storage.**
+Skip if `context/my-preferences.md` already has a `Spelling:` line; use that.
 
-This plugin writes **programme format 1** (see "Write the format version" in Step 2).
+Otherwise ask, as the very first question of setup:
 
-#### 1. Check the connected folder
+- **Question:** "Which English should I use for your programme?"
+- **"UK English"**: "Programme, colour, organise. Dates as 21 December."
+- **"US English"**: "Program, color, organize. Dates as December 21."
 
-You can only see folders the user has connected. Look in this order:
+Under the card, one line: "Plugin screens are in English. If you'd like your own documents, emails or
+posts in another language, just tell me at any time and I'll remember it."
 
-- `AI-Amplified-Programme/` at the workspace root. (An `AI-Amplified-Exec-Programme/`
-  folder counts too; Step 2 renames it.)
-- If not there, one to three levels down, in case the user connected their whole Dropbox
-  or Google Drive: `find . -maxdepth 3 -type d -name "AI-Amplified-Programme" -not -path "*/archive/*"`.
-  If you find one, tell the user where it is and ask them to connect **the folder that
-  contains it** for this and future sessions, then continue in that folder.
-- If the workspace root itself contains `context/`, `hyper-task/` or `command centre/` and is
-  named `AI-Amplified-Programme`, the user has connected the programme folder itself. Ask them
-  to connect **the folder above it** instead, and wait. (Scheduled sweeps attach the inner
-  folder; setup and everyday sessions use the one above.)
+Hold the answer as `spelling` (`uk` or `us`). Step 4 writes it to `context/my-preferences.md`. If the
+client also names another language for their outputs, write that on the "Other languages" line of
+`my-preferences.md` once the file exists (Step 4).
 
-#### 2. If you found a programme: check its format version
+---
 
-Read `AI-Amplified-Programme/programme-version.json`:
+### Step 2: New, current or update (Change 12)
 
-- **No file, but the folder has `context/`:** a programme from before format versioning.
-  Treat it as format 1. Step 2 writes the file.
-- **Format 1 (same as this plugin):** carry on.
-- **Lower than 1:** cannot happen yet. When the format moves on, this is where the upgrade
-  steps go.
-- **Higher than 1:** the folder was last written by a newer version of the programme, in
-  Claude or in another AI tool. **Do not write anything.** Tell the user:
-  > "Your programme was last used with a newer version of AI Amplified than the one
-  > installed here. Please install the latest plugin before we continue, so nothing gets
-  > written in an older format."
-  Then stop the skill.
-
-Then tell the user in one or two lines what you found, for example:
-
-> "Found your programme in Dropbox. Your context, objectives and tasks are all here, last
-> updated on 14 November. I'll pick up where you left off: nothing will be overwritten."
-
-Read the dates from the files themselves (`context/refresh-state.json`, file modification
-times). Track `returning = true` for Steps 5b and 6. Continue with Step 2, which only fills
-gaps.
-
-#### 3. If you found nothing: ask before creating
-
-Use `AskUserQuestion`:
+**`new` (nothing found):** ask once:
 
 - **Question:** "Have you used AI Amplified before, on another computer or in another AI tool?"
-- **"Yes, I have a programme"**: "Connect the folder it's in and I'll pick it up."
 - **"No, I'm new"**: "I'll create a new programme here."
+- **"Yes, I have a programme"**: "Connect the folder it's in and I'll pick it up."
 
-**If yes:** help them find it. You can see the names of folders on the computer but not
-their contents until the user grants access. Look for cloud storage in the usual places:
+If yes, help them find it. You can see folder names on the computer but not their contents until
+access is granted. Look for cloud storage in the usual places: Mac `~/Library/CloudStorage/`
+(Dropbox, Google Drive, OneDrive), `~/Dropbox`, `~/Library/Mobile Documents/com~apple~CloudDocs`
+(iCloud Drive); Windows `C:\Users\<name>\Dropbox`, `C:\Users\<name>\OneDrive`, the `G:` drive (Google
+Drive). If you spot one, ask "Is your programme in your Dropbox?" (or whichever) and request access
+with this session's folder-access tool; without one, ask them to click **Add folder** and choose the
+folder that contains `AI-Amplified-Programme`. When it's connected, go back to Step 0. If they can't
+find it, offer to start fresh and say they can merge later: never create a new programme in a folder
+that might be their old one.
 
-- Mac: `~/Library/CloudStorage/` (Dropbox, Google Drive, OneDrive), `~/Dropbox`,
-  `~/Library/Mobile Documents/com~apple~CloudDocs` (iCloud Drive)
-- Windows: `C:\Users\<name>\Dropbox`, `C:\Users\<name>\OneDrive`, the `G:` drive (Google Drive)
+If no, and the workspace path isn't inside cloud storage (no `Dropbox`, `CloudStorage`,
+`Google Drive`, `OneDrive` or `Mobile Documents`), add one line: "Tip: keep this whole folder in
+Dropbox, Google Drive, iCloud or OneDrive and your programme, and everything Claude makes for you,
+will be on every computer you use and in other AI tools too. Keep it 'available offline'."
+Set `mode = install`.
 
-If you spot one, ask "Is your programme in your Dropbox?" (or whichever you found) and
-request access to it with this session's folder-access tool. If this session has no such
-tool, ask the user to click **Add folder** in the Claude desktop app and choose the folder
-that contains `AI-Amplified-Programme`. When it's connected, go back to check 1.
+**`format-1` or `older-plugin` (an existing, older programme):** don't install again. Tell them in one
+or two lines what you found, then ask:
 
-If they can't find it, offer to start fresh and tell them they can merge later: never
-create a new programme in a folder that might be their old one.
+- **Question:** "I found your programme (last updated on 14 November). Update it to this version?"
+- **"Update my workspace"** (recommended): "Your context, tasks and files stay as they are. I add the
+  new start file and the new context files, and back up anything I change."
+- **"Not now"**: "Nothing changes. Some new features won't work until you update."
 
-**If no:** check where the workspace is. If its path shows it is not inside cloud storage
-(no `Dropbox`, `CloudStorage`, `Google Drive`, `OneDrive` or `Mobile Documents` in the path),
-say in one line:
+Set `mode = update`. If "Not now", stop here and say they can say "update my workspace" any time.
 
-> "Tip: if you keep this folder inside Dropbox, Google Drive, iCloud or OneDrive, your
-> programme will be on every computer you use, and in other AI tools too. Keep it
-> 'available offline' so the files are always on the computer."
-
-Don't block on it. Track `returning = false` and continue with Step 2.
-
----
-
-### Step 2 — Create the folder structure
-
-**Migration from the old programme name (do this first).** The programme was previously called the "AI Amplified Exec Programme" and older workspaces use an `AI-Amplified-Exec-Programme/` folder. This step moves a folder that may contain the user's irreplaceable context files, so it is governed by one hard rule:
-
-> **NEVER delete, overwrite, or `rm` a programme folder or anything inside `context/`, and never run `mv` in a way that could merge a folder *into* an existing one. If a safe rename is not possible, STOP and ask the user — do not improvise.** Context files (`my-voice.md`, `my-role.md`, `business-context.md`, `brand-context.md`, `competitive-context.md`, `my-objectives.md`, `my-stakeholders.md`, `my-life.md`) are user data that cannot be regenerated.
-
-Before creating anything, check for the old folder and follow this exactly:
-
-- **If both `AI-Amplified-Exec-Programme/` and `AI-Amplified-Programme/` exist:** stop and ask the user which is current. Do not touch, move, or merge either one until they answer. (A bare `mv old new` here would nest the old folder *inside* the new one, not rename it — never do this.)
-- **If only the new folder (or neither) exists:** no migration is needed — continue.
-- **If `AI-Amplified-Exec-Programme/` exists and `AI-Amplified-Programme/` does not,** perform a *verified, non-destructive* rename:
-  1. **Count first.** Record how many files the old folder holds, e.g. `find AI-Amplified-Exec-Programme -type f | wc -l`, and separately list `AI-Amplified-Exec-Programme/context/`. Note both.
-  2. **Safety copy.** Before moving anything, copy the context folder to a temporary safety net: `cp -R AI-Amplified-Exec-Programme/context /tmp/aap-context-backup-$(date +%Y%m%d-%H%M%S)`. Tell the user where the backup is.
-  3. **Rename, do not copy-then-delete.** Run a single atomic rename only after confirming the destination does not exist: `[ ! -e AI-Amplified-Programme ] && mv AI-Amplified-Exec-Programme AI-Amplified-Programme`. If the destination turns out to exist, abort and ask the user — do not force it.
-  4. **Verify parity.** Re-count files in `AI-Amplified-Programme/` and confirm the total (and the `context/` file list) matches step 1. If anything is missing, STOP, restore from the safety copy, and report to the user immediately. Do not continue setup on a half-migrated workspace.
-  5. Only once parity is confirmed, update every reference to the old folder name and the old programme name in the workspace `CLAUDE.md` (`AI-Amplified-Exec-Programme` → `AI-Amplified-Programme`, `AI Amplified Exec Programme` → `AI Amplified Programme`), rename `Programme Setup/ai-exec-welcome.html` → `ai-amplified-welcome.html` and `Programme Setup/ai-exec-setup-complete.html` → `ai-amplified-setup-complete.html` if present, and tell the user the workspace was migrated (and where the safety copy is, so they can delete it once happy).
-
-**At no point during setup — migration or folder creation — may you remove, empty, relocate, or overwrite an existing programme folder or its `context/` contents.** `mkdir -p` in the next block is safe because it only creates; if any target already exists, leave it and its contents exactly as they are.
-
-Create each of these directories if they do not already exist. Use `mkdir -p` or equivalent — do not fail if the folder is already there.
-
-```
-AI-Amplified-Programme/context
-AI-Amplified-Programme/outputs
-AI-Amplified-Programme/outputs/Finance
-AI-Amplified-Programme/outputs/Sales
-AI-Amplified-Programme/outputs/Strategy
-AI-Amplified-Programme/outputs/Projects
-AI-Amplified-Programme/outputs/Meetings
-AI-Amplified-Programme/outputs/Marketing
-AI-Amplified-Programme/archive
-```
-
-Outputs are organised into category subfolders so `outputs/` doesn't become a
-junk drawer. The six above are the seed set — keep it tight; new categories are
-added later only when the user approves one. (Earlier versions created top-level
-`decisions/` and `strategy/` folders; these are retired — strategy work now files
-under `outputs/Strategy`. Never delete a `decisions/` or `strategy/` folder that
-already exists in a workspace; just stop creating new ones.)
-
-**Track the result for each folder** — whether it was newly created or already existed. You will need this for the completion screen.
-
-`Programme Setup/` was already created in Step 1; do not include it in the tracked folder list shown on the completion screen.
-
-#### Write the format version
-
-Create `AI-Amplified-Programme/programme-version.json` if it does not exist. If it exists
-with format 1, update only `last_written_by` and `updated`. Never lower the format number.
-
-```json
-{
-  "format": 1,
-  "last_written_by": "AI Amplified Programme plugin for Claude, v<plugin version>",
-  "updated": "<YYYY-MM-DD>"
-}
-```
-
-This file tells any version of the programme, in Claude or another AI tool, which file
-layout the folder uses. Bump `format` only when a release changes the layout in a way an
-older version would get wrong (new required files, renamed folders, changed data fields),
-and add the upgrade steps to Step 1b at the same time.
-
-#### Seed the output categories
-
-Create `AI-Amplified-Programme/outputs/_categories.json` if it does not exist —
-this is the live source of truth for the filing system (output skills read it to
-decide where a document belongs, and it grows only with user approval). Skip if
-it already exists:
-
-```json
-{
-  "categories": [
-    { "name": "Finance",   "description": "Budgets, forecasts, P&L, cashflow, CFO/finance decks, cost and pricing analysis." },
-    { "name": "Sales",     "description": "Proposals, quotes, sales sheets, client pitch decks and one-pagers, pipeline, account plans." },
-    { "name": "Strategy",  "description": "Strategic reviews, consulting reports, market and competitive analysis, GTM, business cases, board strategy papers." },
-    { "name": "Projects",  "description": "Project and delivery plans, status reports, SOPs, implementation, technical setup and rollout material." },
-    { "name": "Meetings",  "description": "Board packs, agendas and minutes, exec updates, briefings, conversation prep." },
-    { "name": "Marketing", "description": "Campaigns, blog posts, newsletters, LinkedIn and social copy, website, brand assets." }
-  ]
-}
-```
+**`current`:** say in one line that the programme is up to date and you'll only fill any gaps.
+Set `mode = repair`. If this is a different computer from the last one used (they said so, or
+Hyper Task isn't installed here), also set `returning = true`.
 
 ---
 
-### Step 3 — Stamp and place the licence Terms
+### Step 3: Rail or Command Centre only (Pro, Change 10)
 
-The plugin ships a Terms template at `skills/setup/references/Tuitiv-AI-Amplified-Plugin-Terms.md` with `{{LICENSEE_NAME}}` and `{{INSTALL_DATE}}` placeholders. On first install, stamp these values and write the file into `Programme Setup/`.
+Ask when this is Pro **and** `AI-Amplified-Programme/config.json` has no `hyper_task.rail` yet. On an
+update where `hyper-task/app/artifact.json` exists, they already have the rail: record `--rail yes`
+in Step 4 without asking.
 
-1. **Check whether `Programme Setup/Tuitiv-AI-Amplified-Plugin-Terms.md` already exists.** If it does, skip this step entirely — never re-stamp or overwrite an installed Terms file. Track status as `exists`.
+- **Question:** "How would you like your tasks and Command Centre?"
+- **"Hyper Task rail"** (recommended): "A slim rail on the edge of your screen with alerts, and the
+  live Command Centre that slides out of it. Installed as an app in Claude, about 10 minutes."
+- **"Command Centre only"**: "No app to install. Say 'hello' in Claude and the Command Centre opens in
+  the chat. Email and calendar sweeps still run. You can add the rail later."
 
-2. If it does not exist:
+Hold the answer as `rail` (`yes` or `no`). They can change it later: "add the rail" or "remove the
+rail" (hyper-task-setup).
 
-   a. Read the template at `<plugin-root>/skills/setup/references/Tuitiv-AI-Amplified-Plugin-Terms.md`.
+---
 
-   b. Substitute the placeholders:
-      - `{{LICENSEE_NAME}}` → the user's full name from the chat profile (e.g. "Paul Rijkenberg"). If unknown, fall back to the literal string `Licensee`.
-      - `{{INSTALL_DATE}}` → today's date in ISO format (`YYYY-MM-DD`). Get it from `date +%Y-%m-%d`.
+### Step 4: The folders and files
 
-   c. Write the stamped file to `<workspace>/Programme Setup/Tuitiv-AI-Amplified-Plugin-Terms.md`. Track status as `created`.
+**4a. Welcome page.** Create `<workspace>/Programme Setup/` if missing and write the page:
 
-   Example one-liner once you have the values:
+```bash
+python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme Setup/ai-amplified-welcome.html" \
+  --phase welcome --name "<first name>" --spelling <uk|us>
+```
+
+Use the first name from the user profile, or "there". Show the page (see "Showing a page") with one
+line, for example "Here's what I'm setting up for you." Then carry straight on. Skip the page on an
+update or repair.
+
+**4b. The old programme name (only if `AI-Amplified-Exec-Programme/` exists).** This moves a folder
+that may contain irreplaceable context, so one hard rule governs it:
+
+> **Never delete, overwrite or `rm` a programme folder or anything in `context/`, and never `mv` in a
+> way that could merge a folder into an existing one. If a safe rename isn't possible, stop and ask.**
+
+- Both `AI-Amplified-Exec-Programme/` and `AI-Amplified-Programme/` exist: ask which is current, and
+  touch neither until they answer.
+- Only the old one exists: (1) count its files and list its `context/`; (2) copy `context/` to
+  `AI-Amplified-Exec-Programme/archive/context-backup-<YYYYMMDD-HHMMSS>/`; (3)
+  `[ ! -e AI-Amplified-Programme ] && mv AI-Amplified-Exec-Programme AI-Amplified-Programme`; (4) count
+  again and compare. If anything is missing, stop, restore from the backup and tell them. Rename
+  `Programme Setup/ai-exec-welcome.html` and `ai-exec-setup-complete.html` to the
+  `ai-amplified-…` names if present.
+
+**4c. Update only (`mode = update`, format 1 to 2): the one upgrade step.** In this order:
+
+1. **Back up.** Copy `AI-Amplified-Programme/context/` to
+   `AI-Amplified-Programme/archive/backup-<YYYYMMDD-HHMMSS>/context/` (copy, never move). Say where.
+2. **Retire CLAUDE.md.** If `<workspace>/CLAUDE.md` exists, run
+   `python3 "<plugin-root>/hooks/migrate.py" "<workspace>"` and read its JSON:
+   - `archived`: relay its `message` in one line. Keep its `identity` (name, email) for 4d.
+   - `needs-choice`: the file has the client's own sections. Show their headings and ask:
+     **"Keep my rules"** (recommended): "I'll copy them into my-customisations.md, then move CLAUDE.md
+     to the archive." / **"Leave CLAUDE.md as it is"**: "It stays, but the programme won't read it."
+     On the first, add each section to `AI-Amplified-Programme/my-customisations.md` under **Rules**
+     as `- [all] <their rule> (from CLAUDE.md, <date>)` after Step 4d has created that file, then run
+     `migrate.py "<workspace>" --archive-anyway`.
+   - `noop` (not an AI Amplified file): leave it alone.
+3. **Move outputs to the top level (only if `AI-Amplified-Programme/outputs/` exists).** Ask:
+   **"Move them"** (recommended): "Everything Claude made for you moves to an Outputs folder next to
+   your programme folder, easier to find." / **"Not yet"**: "They stay where they are. Both places
+   work until you're ready; say 'move my outputs' any time."
+   To move, use the same safe steps as 4b: count the files, check `<workspace>/Outputs` does **not**
+   exist (if it does, stop and ask: never merge), then
+   `[ ! -e Outputs ] && mv AI-Amplified-Programme/outputs Outputs`, count again and compare. Then move
+   `Outputs/_categories.json` (if there) to `AI-Amplified-Programme/_categories.json`. If they say
+   "Not yet", pass `--outputs legacy` in 4d: the index stays in the old folder until they move.
+4. **Idea Brain (Pro, only if `context/idea-brain.json` exists).** Convert it once into
+   `context/idea-brain/ideas.md` as the `idea-brain` skill describes (one block per entry, in id
+   order, keeping `raw` in full as the client's words and the tags, use, source, status and notes).
+   Use a short inline Python read and write, never a saved script; then check the number of blocks
+   matches the number of entries. Move the JSON to `archive/idea-brain-<YYYY-MM-DD>.json`.
+5. Hyper Task (Pro) is updated in Step 11, after the files.
+
+**4d. Create what's missing** (all modes). One script does it, and it only creates what is missing:
+
+```bash
+python3 "<plugin-root>/skills/setup/scripts/workspace_files.py" "<workspace>" \
+  --name "<full name>" --spelling <uk|us> [--rail yes|no] [--outputs legacy]
+```
+
+It creates the folders (`AI-Amplified-Programme/`, `context/`, `archive/`, `archive/context/`,
+`Outputs/` and its category folders, and `context/idea-brain/sessions/` on Pro), and these files when
+absent: `AGENTS.md`, `my-customisations.md`, `_categories.json`, `context/my-preferences.md`,
+`corrections.md`, `examples.md`, `recent-work.md`, `refresh-state.json`, `Outputs/_index.md` and, on
+Pro, `context/idea-brain/ideas.md`. It writes `config.json` (Pro, `--rail`) and, last,
+`programme-version.json` at format 2. On an update it refreshes the plugin's part of `AGENTS.md`
+(between `aiap:begin` and `aiap:end`) after backing it up to `archive/`; the client's notes below it
+are kept.
+
+Read its JSON. `"status": "newer"`: stop, as in Step 0b. `"error"`: say what failed in one line and
+stop. Otherwise keep the `folders` and `files` lists for the completion page.
+
+If the client named another language for their outputs in Step 1, add it to the "Other languages"
+line of `context/my-preferences.md` now.
+
+**Never delete or overwrite a context file.** The script never does; nor should you.
+
+---
+
+### Step 5: Stamp and place the licence Terms
+
+The template is `<plugin-root>/skills/setup/references/Tuitiv-AI-Amplified-Plugin-Terms.md`, with
+`{{LICENSEE_NAME}}` and `{{INSTALL_DATE}}`.
+
+1. If `Programme Setup/Tuitiv-AI-Amplified-Plugin-Terms.md` exists, skip this step: never re-stamp.
+2. Otherwise substitute the client's full name (or the literal `Licensee`) and today's date
+   (`YYYY-MM-DD`), and write the stamped file to `Programme Setup/`. For example:
 
    ```bash
-   NAME="Paul Rijkenberg"
-   DATE="$(date +%Y-%m-%d)"
+   NAME="Jo Bloggs"; DATE="$(date +%Y-%m-%d)"
    sed -e "s/{{LICENSEE_NAME}}/$NAME/g" -e "s/{{INSTALL_DATE}}/$DATE/g" \
      "<plugin-root>/skills/setup/references/Tuitiv-AI-Amplified-Plugin-Terms.md" \
      > "<workspace>/Programme Setup/Tuitiv-AI-Amplified-Plugin-Terms.md"
    ```
 
-3. **Never re-stamp.** If the user reinstalls or upgrades, the previously stamped Terms file stays in place — it is the legal record of the install date and named Licensee.
+The stamped Terms are the record of the install date and the named Licensee; an update never touches
+them.
 
 ---
 
-### Step 4 — Handle CLAUDE.md
-
-The workspace `CLAUDE.md` is a **thin, stable pointer** — identity plus a
-sentence sending the model to the plugin's `command-centre` skill at session
-start. The programme's actual standing instructions (file locations, voice and
-drafting rules, refresh schedule, command-centre rebuild) live in the plugin's
-skills so they update when the plugin updates. Never paste those instructions
-into `CLAUDE.md`.
-
-**Check whether a `CLAUDE.md` file already exists** in the workspace root, then:
-
-#### If CLAUDE.md does NOT exist
-
-Write the full pointer stub below (starting with `# Claude Instructions`),
-substituting the user's name/email. Track status as `created`.
-
-#### If CLAUDE.md DOES exist
-
-1. **Run the migration script first** — it safely handles a legacy fat block and
-   is a no-op otherwise:
-
-   ```bash
-   python "<plugin-root>/hooks/migrate.py" "<workspace-root>"
-   ```
-
-   Parse its JSON. If `status` is `migrated`, the old block was trimmed to the
-   stub and refresh dates were preserved — track status as `migrated` and relay
-   its `message` (names the backup). If `data-only`, it preserved a **customised**
-   block and only moved the dates — relay the message asking whether to trim.
-
-2. If migrate returned `noop` **and** the file contains neither
-   `<!-- aiap-schema: 2 -->` nor `## AI Amplified Programme Workspace` (a fresh
-   programme in a pre-existing CLAUDE.md), append the pointer stub's
-   `## AI Amplified Programme Workspace` section (with the schema marker),
-   preceded by two blank lines. Track status as `appended`.
-
-3. If the file already has `<!-- aiap-schema: 2 -->`, do nothing. Track status as
-   `exists`.
-
-**Never delete, overwrite, or reorder existing content in CLAUDE.md.**
-
-#### CLAUDE.md pointer stub
-
-Use exactly this content (substitute name/email):
-
-```markdown
-# Claude Instructions
-
-## AI Amplified Programme Workspace
-
-<!-- aiap-schema: 2 -->
-
-- **Name**: {{USER_NAME}}
-- **Email**: {{USER_EMAIL}}
-
-This is an AI Amplified Programme workspace. The programme's standing
-instructions — file locations, voice and drafting rules, the refresh
-schedule, and the command centre — are provided by the AI Amplified
-Programme plugin and update when the plugin updates, so they are
-deliberately not pasted here.
-
-- At the start of every session, and before drafting any content, follow
-  the AI Amplified Programme plugin's instructions. Get oriented by invoking
-  the `command-centre` skill (say "hello" / "where am I" / "open my command
-  centre"), which rebuilds the command centre and surfaces what's current.
-- Programme state (objectives, tasks, risks, refresh dates) lives in data
-  files under `AI-Amplified-Programme/`, not in this file.
-```
-
-#### Seed the refresh state
-
-Create `AI-Amplified-Programme/context/refresh-state.json` if it does not exist,
-with all dates null (the capture skills fill `last_run` as they run). Skip if the
-file already exists (migration may have just populated it):
-
-```json
-{
-  "my-voice":            { "frequency_days": 180, "last_run": null },
-  "my-role":             { "frequency_days": 180, "last_run": null },
-  "business-context":    { "frequency_days": 180, "last_run": null },
-  "brand-context":       { "frequency_days": 180, "last_run": null },
-  "competitive-context": { "frequency_days": 90,  "last_run": null },
-  "my-objectives":       { "frequency_days": 30,  "last_run": null },
-  "my-stakeholders":     { "frequency_days": 180, "last_run": null },
-  "my-life":             { "frequency_days": null, "last_run": null }
-}
-```
-
----
-
-### Step 5 — Completion screen
-
-Generate the completion summary page using the bundled script.
-
-1. Build a JSON array of the folder results from Step 2. Each entry should have `name` (the folder path) and `status` (either `"created"` or `"existed"`). For example:
-
-   ```json
-   [
-     {"name": "AI-Amplified-Programme/context", "status": "created"},
-     {"name": "AI-Amplified-Programme/outputs", "status": "created"},
-     {"name": "AI-Amplified-Programme/outputs/Finance", "status": "created"},
-     {"name": "AI-Amplified-Programme/outputs/Sales", "status": "created"},
-     {"name": "AI-Amplified-Programme/outputs/Strategy", "status": "created"},
-     {"name": "AI-Amplified-Programme/outputs/Projects", "status": "created"},
-     {"name": "AI-Amplified-Programme/outputs/Meetings", "status": "created"},
-     {"name": "AI-Amplified-Programme/outputs/Marketing", "status": "created"},
-     {"name": "AI-Amplified-Programme/archive", "status": "created"}
-   ]
-   ```
-
-2. Run the script. **Save to a different filename than the welcome page** — call it `ai-amplified-setup-complete.html` inside `Programme Setup/`. Do not overwrite `ai-amplified-welcome.html`. Re-using the same filename is the single biggest reason the completion screen fails to surface (the sidebar treats it as a stale tab and doesn't refresh).
-
-   ```bash
-   python scripts/welcome.py "<workspace>/Programme Setup/ai-amplified-setup-complete.html" --phase complete \
-     --name "<user's first name>" \
-     --folders-json '<JSON>' \
-     --claude-md-status <created|appended|exists>
-   ```
-
-3. **Surface the page to the user — this is mandatory.** Call `mcp__cowork__present_files` with the **sandbox mount path** to `Programme Setup/ai-amplified-setup-complete.html` (e.g. `/sessions/<id>/mnt/Tuitiv.ai/Programme Setup/ai-amplified-setup-complete.html`) — same path you wrote to via bash. **Do not translate it to `/Users/...`** — that path format is rejected by `present_files` even though the file exists. If you have not already loaded the tool's schema in this session, call `ToolSearch` with `query: "select:mcp__cowork__present_files"` first. A markdown `computer://` link is **not** a substitute. If the call errors, retry once with the schema reloaded; if it errors again, stop and tell the user the surfacing failed rather than silently moving on.
-
-4. In the chat message, keep it short. Point the user at the completion dashboard and suggest which capture skill to run first. Voice capture is usually the best starting point — it shapes everything else.
-
----
-
-### Step 5b — What to set up again (returning users only)
-
-Skip this step if `returning` is false.
-
-Some things live in the AI tool or on the computer, not in the programme folder, so they
-don't move with it. Approved email senders, context, objectives, tasks, habits and people
-**are** in the folder and need nothing. Show a short checklist, including only the lines
-that apply:
-
-> Your programme has come across. A few things need setting up on this computer:
-> - Connect your email and calendar in Claude
-> - Install the Hyper Task app on this computer (Pro, if `AI-Amplified-Programme/hyper-task/` exists)
-> - Recreate your scheduled sweeps and attach the `AI-Amplified-Programme` folder to them (Pro, if Hyper Task is used)
-
-Then offer to do them with the user, one at a time. For the Hyper Task lines, run the
-`hyper-task-setup` skill (its "Another computer" mode installs the same Hyper Task app from its
-link in their Claude account, and recreates the scheduled task on this computer). Don't re-run any capture interviews: the context is already there.
-
-Remind the user, in one line, that the old computer may still have scheduled sweeps running.
-If they've stopped using it, they should switch those off so two computers don't sweep the
-same inbox.
-
----
-
-### Step 6 — Generate the command centre
-
-The command centre (`AI-Amplified-Programme/command centre/command-center.html`) is the leader's single live dashboard — tasks, objectives, risks, and a Programme Map tab showing every skill and context doc with status pulled from the actual filesystem. It replaces the deprecated standalone programme map. Generate it now so it's there from day one and re-openable later via the `command-centre` skill (triggered by "hello", "where am I", "show me my programme", "open my command centre", etc.).
-
-Run the bundled script from the `command-centre` skill — it lives in the same plugin:
+### Step 6: Build the Command Centre
 
 ```bash
-python "<plugin-root>/skills/command-centre/scripts/build_command_centre.py" "<workspace-root>"
+python3 "<plugin-root>/skills/command-centre/scripts/build_command_centre.py" "<workspace>"
 ```
 
-On first run the script creates `command-centre-data.json` (empty) and writes `<workspace-root>/AI-Amplified-Programme/command centre/command-center.html`. **Do not surface this file in the welcome flow** — the welcome and completion screens already speak for setup. The command centre will be surfaced at the start of the next session, or the first time the user invokes `command-centre`.
+It writes `AI-Amplified-Programme/command centre/command-center.html`. Don't show it now; it opens
+the first time they say "hello".
 
-Do **not** generate `ai-amplified-map.html` — the standalone programme map is deprecated.
+---
 
-**Pro edition, returning user** (`returning` is true and `AI-Amplified-Programme/hyper-task/` exists):
-skip the question below. Step 5b already offered to install Hyper Task on this computer.
+### Step 7: Completion page
 
-**Pro edition, everyone else** (the `hyper-task` skill is installed): after the completion screen, ask one question:
-set up **Hyper Task** now (the desktop rail, their task list and the live Command Centre on their Mac or
-Windows PC, about 10 minutes) or later. If now, run the hyper-task-setup skill straight away; its folder
-goes inside this programme folder. If later, tell them to say "set up Hyper Task" when ready. Either way,
-mention in one line that **People Context** (the people they stay close to: "set up people context") is
-ready when they are, best done after Hyper Task. Don't start People Context unasked.
+Build the folder list from 4d's report (`name` and `status` of each folder) and write:
+
+```bash
+python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme Setup/ai-amplified-setup-complete.html" \
+  --phase complete --name "<first name>" --spelling <uk|us> \
+  --folders-json '<JSON>' --guidance-status <created|updated|exists>
+```
+
+`--guidance-status` is AGENTS.md's status from the report. Use this filename, never the welcome
+page's: a reused name can show the old page. Show it (see "Showing a page").
+
+---
+
+### Step 8: Returning users on a new computer (only if `returning`)
+
+Some things live in Claude or on the computer, not in the folder, so they don't move with it. Show a
+short checklist with only the lines that apply:
+
+> Your programme has come across. A few things to set up on this computer:
+> - Connect your email and calendar in Claude
+> - (Pro, rail) Install the Hyper Task app on this computer
+> - (Pro) Recreate your scheduled sweeps and attach the `AI-Amplified-Programme` folder
+> - Recreate the monthly context review (Step 10)
+
+Offer to do them one at a time. For Hyper Task, run `hyper-task-setup` ("Another computer" mode).
+Don't re-run capture interviews. Remind them in one line to switch off scheduled tasks on the old
+computer if they've stopped using it, so two computers don't sweep the same inbox.
+
+---
+
+### Step 9: The Claude project (the one way in)
+
+There is no documented way for a plugin to create a project, so give the client these three steps on
+screen, after the completion page (skip on `repair` if they already have the project):
+
+> **Last step: make this your AI Amplified project**
+> 1. In Claude, open **Projects**, create a project called "AI Amplified" (or your business name),
+>    and add your **whole workspace folder** (`<workspace folder name>`, the one with
+>    `AI-Amplified-Programme` and `Outputs` in it).
+> 2. Paste the text below into the project's **Instructions**.
+> 3. Start a new chat in the project and say **"hello"**.
+
+The text to paste, exactly (it's the same for UK and US clients; the spelling is in AGENTS.md):
+
+```
+This project's folder holds my AI Amplified programme (AI-Amplified-Programme) and everything made for me (Outputs). At the start of every conversation, read AI-Amplified-Programme/AGENTS.md and follow it. My context files in AI-Amplified-Programme/context/ are the source of truth about me and my work. Only change a context file when I ask you to remember something, or when I agree to your offer, and tell me what changed. Save every file you make into the right Outputs/ subfolder and add a line for it to Outputs/_index.md.
+```
+
+On an update, say in one line that their project instructions need this new text (it replaces the
+older instructions, which pointed at CLAUDE.md), and that the project should have the whole workspace
+folder, not just the programme folder. If the client kept outputs in the old folder (4c step 3), tell
+them the index is in `AI-Amplified-Programme/outputs/_index.md` until they move.
+
+---
+
+### Step 10: Offer the monthly context review
+
+Offer once: "Shall I schedule your monthly context review? First Monday of each month at 9am, it
+checks what's changed and keeps your context files sharp." If yes, create a scheduled task with this
+app's scheduled-task tool:
+
+- **Name:** AI Amplified: monthly context review
+- **Schedule:** first Monday of the month, 09:00, the client's time zone
+- **Folder:** the whole workspace folder (it reads `Outputs/` as well as the programme folder)
+- **Prompt:** `Run the AI Amplified context review (the context-review skill) for this workspace. Read AI-Amplified-Programme/AGENTS.md first.`
+
+The client confirms the task card; that's a permission prompt, one of setup's stops. Tell them in one
+line that a scheduled task runs only while the computer is awake with Claude open. If there's no
+scheduled-task tool here, tell them they can say "context review" at the start of each month.
+
+---
+
+### Step 11: What's next
+
+- **Pro, `rail = yes`, no Hyper Task yet:** go straight on into the `hyper-task-setup` skill (no
+  extra question; they chose the rail in Step 3). Its folder goes inside the programme folder.
+- **Pro, `rail = no`, no Hyper Task yet:** go straight on into `hyper-task-setup` in its
+  "Command Centre only" mode (tasks, sweeps, no app).
+- **Pro, update, Hyper Task exists:** run the hyper-task-setup **Update** steps now; they keep the
+  client's settings and `my-customisations.md`.
+- **Then (everyone):** suggest one capture skill to start with. Voice capture is usually best: "Say
+  'capture my voice' and bring 10 to 15 things you've written." On Pro, mention in one line that
+  People Context ("set up people context") is ready when they are, best after Hyper Task. Don't start
+  it unasked.
 
 ---
 
 ## Re-running safety
 
-This skill is idempotent:
-
-- `mkdir -p` won't fail on existing folders (including `Programme Setup/`).
-- CLAUDE.md handling is idempotent: `migrate.py` self-skips once the file carries `<!-- aiap-schema: 2 -->`, and the append path only fires when no programme section exists.
-- `refresh-state.json` is only seeded when absent — an existing file (or one just populated by migration) is left untouched.
-- The Terms file is only stamped once — an existing stamped copy is never overwritten.
-- No context files are ever touched by this skill.
-- The welcome screen is skipped if the user indicates they've already seen it.
-- Step 1b finds an existing programme before anything is created, and refuses to write to a folder whose `programme-version.json` is newer than this plugin understands.
-- `programme-version.json` is only created when absent; an existing one only has its `last_written_by` and `updated` fields refreshed, and its format number is never lowered.
+- Step 0 finds an existing programme before anything is created, and refuses to write to a folder
+  whose `programme-version.json` is newer than this plugin understands.
+- An older programme gets the update offer, never a second install.
+- `workspace_files.py` only creates what's missing. Its two writes to existing files are backed up
+  or limited: the plugin's part of AGENTS.md (backed up to `archive/` first), and
+  `programme-version.json` (format never lowered).
+- `migrate.py` never touches a CLAUDE.md that isn't ours, and asks before archiving one with the
+  client's own sections. Archiving is a rename into `archive/`; nothing is deleted.
+- Moving outputs and renaming the old programme folder are count, move, re-count; never a merge.
+- The Terms file is stamped once and never overwritten.
+- No context file is ever overwritten by this skill.
 
 ## Script reference
 
-- `scripts/welcome.py` — generates both the welcome and completion HTML pages. Tuitiv-branded (Ink background, orange→coral gradient, DM Sans). See the file header for full usage and argument docs.
-- `assets/tuitiv-logo.png` and `assets/tuitiv-favicon.png` — canonical brand assets, embedded as base64 by the script so the rendered HTML is fully self-contained.
-- `references/Tuitiv-AI-Amplified-Plugin-Terms.md` — Terms template with `{{LICENSEE_NAME}}` and `{{INSTALL_DATE}}` placeholders. Stamped and written to `Programme Setup/` in Step 3.
+- `scripts/welcome.py`: the welcome and completion pages (`--spelling us` for US spelling).
+- `scripts/workspace_files.py`: the folders and starter files, format 2 (create-only).
+- `assets/templates/`: AGENTS.md and the starter files that `workspace_files.py` writes.
+- `assets/tuitiv-logo.png`, `assets/tuitiv-favicon.png`: brand assets, embedded by `welcome.py`.
+- `references/Tuitiv-AI-Amplified-Plugin-Terms.md`: the Terms template, stamped in Step 5.
+- `<plugin-root>/hooks/migrate.py`: retires CLAUDE.md on update (4c).
+- `<plugin-root>/hooks/workspace_guard.py`: refuses temporary or replaceable folders (Step 0).

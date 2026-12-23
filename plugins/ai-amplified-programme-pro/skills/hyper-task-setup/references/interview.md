@@ -19,7 +19,14 @@ Then ask:
    - On a Team or Enterprise plan, ask now whether their admin allows full access for the organisation's
      own installed apps (SKILL.md → Before you start); if they don't know, say they may need to ask.
    - The Command Centre follows the computer's light or dark mode; so does the rail.
-2. **Do you want it?** Yes / Show me what it looks like first / Not now.
+2. **Rail or Command Centre only.** Read `AI-Amplified-Programme/config.json` → `hyper_task.rail`: setup
+   usually asked already. If it's missing, ask with the same card as setup Step 3 ("Hyper Task rail",
+   recommended, or "Command Centre only") and save it with
+   `python3 <plugin-root>/skills/setup/scripts/workspace_files.py "<workspace>" --rail yes|no`.
+   Record `rail` (`true` or `false`) in `answers.json`. With Command Centre only, skip everything about
+   installing the app, permissions, the menu bar and the phone; the sweeps still run.
+3. **Spelling.** Read `Spelling:` from `context/my-preferences.md` and record `spelling` (`uk` or `us`).
+   Don't ask again.
 
 ## Block 0b. Use what the AI Amplified Programme already knows
 Before asking anything below, look for the programme's context folder (see "AI Amplified Programme

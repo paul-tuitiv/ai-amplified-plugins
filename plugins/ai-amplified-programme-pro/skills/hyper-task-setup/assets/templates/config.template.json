@@ -6,5 +6,7 @@
   "people": {"enabled": false, "label": "People"},
   "areas": {{AREAS_JSON_WITH_ICONS}},
   "calendar_url": "{{CALENDAR_URL}}",
-  "dashboard": ""
+  "dashboard": "",
+  "rail": {{RAIL_ON}},
+  "spelling": "{{SPELLING}}"
 }

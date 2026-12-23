@@ -3,12 +3,12 @@
 Context capture, strategic tools and a live Command Centre for business leaders, by Tuitiv.
 
 - **Core:** the context capture skills, the Command Centre (read-only, rebuilt by Claude), setup,
-  brainstorm, frontend slides and difficult-conversation prep.
+  the monthly context review, organise files, brainstorm, frontend slides and difficult-conversation prep.
 - **Pro:** everything in Core, plus the strategic toolkit (Chief of Staff, Advisory Council, consulting
   report, board pack, security audit, stakeholder map, competitive capture), **Hyper Task** (one installed
   Claude app on Mac and Windows: the desktop rail and the live Command Centre, with email and calendar
   sweeps and an optional phone view) and **People
-  Context** (the people you stay close to).
+  Context** (the people you stay close to) and the **Idea Brain** (raw ideas and notes, in markdown).
 
 Build both editions with `build_plugins.py` (Pro-only skills are marked `"edition": "pro"` in
 `skills/command-centre/assets/catalogue.json`).
@@ -16,18 +16,29 @@ Build both editions with `build_plugins.py` (Pro-only skills are marked `"editio
 ## Layout of a workspace
 
 ```
-AI-Amplified-Programme/
-  context/            the leader's context files (my-voice.md, my-objectives.md ...)
-  command centre/     command-centre-data.json, cc-view.json, command-center.html (snapshot)
-  hyper-task/         Pro: tasks.json, habits.json, schedule.json ... and app/ (config, log, where the app is published)
-  people/             Pro: people.json and notes/
-  outputs/  archive/
+<workspace folder>/                 the folder the client adds to their Claude project
+  AI-Amplified-Programme/
+    AGENTS.md                       the start file any AI reads first (no CLAUDE.md from 0.14.0)
+    my-customisations.md            the client's own rules; win over the plugin's defaults
+    programme-version.json          format 2 (0.14.0), and where outputs live
+    config.json  _categories.json
+    context/                        my-voice.md, my-objectives.md ... plus my-preferences.md,
+                                    corrections.md, examples.md, recent-work.md, voice-samples/,
+                                    idea-brain/ (Pro: ideas.md and sessions/)
+    command centre/                 command-centre-data.json, cc-view.json, command-center.html (snapshot)
+    hyper-task/                     Pro: tasks.json, habits.json, schedule.json ... and app/
+    people/                         Pro: people.json and notes/
+    archive/                        nothing is ever deleted; it comes here
+  Outputs/                          Finance/ Sales/ Strategy/ Projects/ Meetings/ Marketing/, _index.md
 ```
 
 Shared tools for every skill are in `shared/`: the schemas and validator (`shared/schema/`), the safe
-writer (`shared/store.py`) and the one-off migration (`shared/migrate_programme.py`).
+writer (`shared/store.py`), the one-off migration (`shared/migrate_programme.py`), US spelling
+(`shared/spelling.py`) and the Command Centre only merge of sweep change files (`shared/inbox.py`, a port
+of the app's merge that `tests/inbox-parity/` keeps identical).
 
 ## Versions
+- **0.14.0** — **One way in, context that stays sharp, and Core catches up.** Core and Pro both move to 0.14.0. Setup is now install and update in one: it looks for an existing programme first and offers an update (backing up context, retiring CLAUDE.md, moving outputs) instead of a fresh install. Its first question is UK or US English (US clients see "Program" and "Command Center"; the folder name never changes); there's no "say continue" pause any more. **No CLAUDE.md:** setup writes `AGENTS.md`, `my-customisations.md` and the project instructions to paste, and an old CLAUDE.md is archived (the client's own sections are copied into `my-customisations.md` first, after asking). `programme-version.json` goes to **format 2**. **Outputs** move to the workspace root with an index (`Outputs/_index.md`); every skill files there and checks past work first. New context files: `my-preferences.md`, `corrections.md`, `examples.md`, `recent-work.md`, all changed only on purpose and kept to about two pages (corrections about 30 lessons). New skills: **context-review** (monthly, scheduled by setup), **organise-files**, and on Pro the **Idea Brain** (markdown, append only; an old `idea-brain.json` is converted once). **Voice capture** now starts from real samples, keeps a profile per register (email, social, spoken) and blind-tests three drafts before saving. **Pro:** setup asks whether to install the Hyper Task rail app (recommended) or run with the Command Centre only; Command Centre only keeps the email and calendar sweeps, merged by `shared/inbox.py`. "Add the rail" and "remove the rail" work later. Hyper Task app **artifact 0.3.2** (US spelling). Show-a-file steps no longer name Cowork's tool.
 - **0.13.1** — **A clearer Hyper Task setup screen.** Choose folder… opens the normal Mac or Windows folder window, so there is no path to type (typing still works, including Windows-style paths such as `~\AI Projects\Client\`, and choosing the folder that holds `AI-Amplified-Programme` works too). The box no longer suggests a Tuitiv folder. When full access shows as unavailable, the screen lists the likely causes in order and what to do about each: the wrong organisation selected in Claude, an admin setting on Team and Enterprise plans, Claude not fully restarted, or the app set up from another account. Permissions have their own Allow access, Check again and Open permissions buttons, and the screen checks again by itself for two minutes. Find it for me looks three folders deep. Hyper Task app 0.3.1; "Update Hyper Task" republishes it.
 - **0.13.0** — **Hyper Task is now one installed Claude app** and replaces the native Mac and Windows apps. Setup builds it from the plugin and publishes it in your own Claude account; you install it from the Claude desktop app (Install as app) and it runs from there: the rail on the right edge, the Command Centre sliding out of the rail (resize it from its edges), a menu bar or tray icon, notifications, starting with your computer, and an optional phone view of your open tasks and today's calendar. Your tasks, people and settings stay where they are. "Update Hyper Task" moves you over: it publishes the app, its setup screen stops the old one, and the old app's files go into a backup folder. On a Team or Enterprise plan an admin must allow full access for the organisation's own installed apps. **Removed:** the native apps (`hypertask.js`, `hypertask.ps1`, the Start/Stop/Debug/Diagnose files, `lock.py`) and with them Apple Mail, Apple Calendar and classic Outlook as sources: use the Gmail / Google Calendar or Microsoft 365 / Outlook connector (Update offers the switch, or leaves the old app running if you'd rather wait). Also in this release (built as 0.12.18, not released on its own): setup finds an existing programme folder when you move computers or tools, checks `programme-version.json`, and lists what to set up again on the new computer.
 - **0.12.17** — Mac: Apple Calendar no longer has to be exported every 15 minutes. In `app/config.json` → `bridge`, `"mail_every"` and `"calendar_every"` set the minutes between exports (default 15) or `"off"` (only when a sweep asks); `"calendars"` or `"skip_calendars"` choose which calendars are read. The calendar export asks Calendar once per calendar instead of six times, writes `bridge/calendars.json` (each calendar's event count and seconds) and logs the slowest. The log now says when an export finishes and when a sweep's request is waiting for one. Intel Macs: the app hands WebKit `null` again as "no reply wanted" (field-tested on Intel with 0.12.10), and the resulting harmless `null is not an object` error is logged once, then hourly, and no longer skips the rail update or tick that follows.

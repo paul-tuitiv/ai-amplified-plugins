@@ -1,6 +1,6 @@
 {
   "name": "ai-amplified-programme-core",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "Context capture and strategic tools for business leaders. (Core)",
   "author": {
     "name": "Tuitiv"
@@ -13,6 +13,8 @@
     "./skills/business-capture",
     "./skills/brand-capture",
     "./skills/objectives-capture",
+    "./skills/context-review",
+    "./skills/organise-files",
     "./skills/brainstorm",
     "./skills/frontend-slides",
     "./skills/difficult-conversation-prep"

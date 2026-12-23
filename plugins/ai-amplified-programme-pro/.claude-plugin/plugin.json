@@ -1,6 +1,6 @@
 {
   "name": "ai-amplified-programme-pro",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "Context capture and strategic tools for business leaders. (Pro — all Core skills plus the strategic toolkit)",
   "author": {
     "name": "Tuitiv"
@@ -19,6 +19,9 @@
     "./skills/stakeholder-map-capture",
     "./skills/people-context",
     "./skills/competitive-capture",
+    "./skills/context-review",
+    "./skills/organise-files",
+    "./skills/idea-brain",
     "./skills/advisory-council",
     "./skills/brainstorm",
     "./skills/consulting-report",

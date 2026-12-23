@@ -41,6 +41,7 @@ for extra in (os.path.join(PLUGIN_ROOT, "hooks"), os.path.join(PLUGIN_ROOT, "sha
         sys.path.insert(0, extra)
 
 from workspace_guard import inspect_workspace          # noqa: E402
+from spelling import spelling_for, to_us                # noqa: E402
 from programme import paths, read_cc_block, objective_id, load_json   # noqa: E402
 
 PERSONAL_RX = re.compile(r"personal|life|health|family|home|wellbeing|self", re.I)
@@ -199,7 +200,31 @@ def build_workflows(P):
          "what": "Who you are meeting this week, what you owe people, birthdays, who has gone quiet."},
         {"name": "Competitor refresh", "when": "Monthly", "on": os.path.isfile(os.path.join(P["context"], "competitive-context.md")),
          "what": "Filings and signals for your five tracked competitors."},
+        {"name": "Context review", "when": "First Monday of the month", "on": _has_review(P),
+         "what": "Keeps your context files current and within size, writes recent work, and tidies your outputs."},
     ]
+
+
+def _has_review(P):
+    """True once a monthly context review has written recent-work.md (beyond the starter text)."""
+    try:
+        with open(os.path.join(P["context"], "recent-work.md"), encoding="utf-8") as fh:
+            return "## " in fh.read()
+    except OSError:
+        return False
+
+
+def _us_view(view):
+    """US spelling for the plugin's own words in the view (map, sources, workflows). Client data is never changed."""
+    for lst in view["map"].values():
+        for n in lst:
+            for k in ("name", "desc"):
+                n[k] = to_us(n.get(k, ""))
+    for r in view["sources"]:
+        r["fm"] = to_us(r.get("fm", ""))
+    for w in view["workflows"]:
+        w["name"], w["what"] = to_us(w["name"]), to_us(w["what"])
+    return view
 
 
 OBJ_STATUS = {"done": "good", "in-progress": "prog", "at-risk": "watch", "planned": "plan"}
@@ -312,6 +337,9 @@ def main(argv):
         write_atomic(P["cc_data"], json.dumps(starter, ensure_ascii=False, indent=2) + "\n")
     catalogue = load_json(os.path.join(ASSETS, "catalogue.json"), {})
     view = build_view(P, workspace, catalogue)
+    view["meta"]["spelling"] = spelling_for(workspace)
+    if view["meta"]["spelling"] == "us":
+        view = _us_view(view)
     write_atomic(P["cc_view"], json.dumps(view, ensure_ascii=False, indent=1) + "\n")
     if "--view-only" in argv:
         print(P["cc_view"])

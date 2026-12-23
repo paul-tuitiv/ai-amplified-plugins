@@ -12,10 +12,19 @@ Areas, the owner's name and the rules are in `ASSISTANT_RULES.md` and `app/confi
 Hyper Task app (the rail and the Command Centre) picks up a change within about three seconds. This skill owns tasks
 in Pro; the command-centre skill owns objectives, risks, metrics and pipeline.
 
-## First, check the app is current
+## First, check the app is current, and merge what's waiting
 Compare `app/VERSION` with this plugin's version (`.claude-plugin/plugin.json`). If it is missing or
-older, or `app/artifact.json` is missing (the earlier native app), say so in one line and run the **Update** steps in the hyper-task-setup skill first, then carry on
+older, or (with the rail) `app/artifact.json` is missing (the earlier native app), say so in one line and run the **Update** steps in the hyper-task-setup skill first, then carry on
 with what they asked. No `hyper-task` folder at all → offer the hyper-task-setup skill.
+
+**Command Centre only** (`AI-Amplified-Programme/config.json` → `hyper_task.rail` is `false`): there is no
+app to merge the sweeps' change files, so before answering a question or making a change run
+`python3 "<plugin-root>/shared/inbox.py" "<workspace>"`. Say one line only if it merged something
+("Brought in this morning's sweep: 3 new tasks, 1 draft") or refused a file. Then "The Hyper Task app
+picks up a change" below means the next "hello" shows it.
+
+**Follow `my-customisations.md`.** Rules there that mention tasks, the board or Hyper Task win over this
+skill's defaults.
 
 ## How to change tasks
 
@@ -28,7 +37,8 @@ S="<plugin-root>/shared/store.py"
 python3 "$S" task-add tasks.json '{"title": "...", "area": "work", "priority": "high", "due": "2026-10-15"}' --by user
 python3 "$S" task-set tasks.json t012 '{"status": "done"}' --by user
 ```
-(If the plugin folder isn't reachable from their computer, do the same with a short inline python
+(With Command Centre only and no shell on their computer, there is no app to merge a change file:
+say so, and make the change the next time a shell is available. If the plugin folder isn't reachable from their computer, do the same with a short inline python
 read-modify-write: re-read just before writing, change only your item, write a temp file, run
 `python3 app/schema/validate.py <temp>`, rename it over `tasks.json`.)
 

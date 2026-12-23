@@ -21,6 +21,8 @@ Do **not** use `AskUserQuestion` for the brain dump itself, or for the pressure-
 
 ## Step 0 — Load context
 
+**Past work first, and the client's rules (0.14.0).** Read `AI-Amplified-Programme/my-customisations.md` and follow any rule for this skill over its defaults. Look in `Outputs/_index.md` for similar past work; open the closest **final** or **sent** version and reuse its structure and anything still true (say which file you started from). Before drafting in the leader's voice, also read `context/corrections.md` and the matching section of `context/examples.md` when they exist.
+
 Before opening the conversation, check the workspace for these files and load any that exist:
 
 - `AI-Amplified-Programme/context/my-voice.md` — apply the leader's voice to every line you draft (opening lines, email/Slack drafts, cue card phrasing). The prep should sound like them, not like generic AI.
@@ -237,10 +239,10 @@ Make the recommendation, then produce the prep doc for that format.
 Once the prep doc is delivered in chat, save a clean copy to:
 
 ```
-AI-Amplified-Programme/outputs/Meetings/YYYY-MM-DD-difficult-conversation-prep-[short-descriptor].md
+Outputs/Meetings/YYYY-MM-DD-difficult-conversation-prep-[short-descriptor].md
 ```
 
-> **Filing:** a conversation prep doc is meeting/conversation material, so it files under `outputs/Meetings/` by default, following the AI Amplified output-filing convention (the category subfolder under `AI-Amplified-Programme/outputs/` that fits, per `outputs/_categories.json`). Create `Meetings/` if it doesn't exist; don't invent a new category without asking.
+> **Filing:** a conversation prep doc is meeting/conversation material, so it files under `Outputs/Meetings/` by default, following the AI Amplified output-filing convention (the category subfolder under `Outputs/` that fits, per `AI-Amplified-Programme/_categories.json`). Create `Meetings/` if it doesn't exist; don't invent a new category without asking. Then add one line for the file to `Outputs/_index.md` (date, title, category, status `draft`, a one-line summary, the path) and say where it went. If `AI-Amplified-Programme/programme-version.json` says `"outputs": "AI-Amplified-Programme/outputs"`, the client hasn't moved their outputs yet: use that folder and its `_index.md` instead.
 
 - Use today's date (e.g. `2026-04-29`)
 - `[short-descriptor]` should be a 2–4 word slug describing the conversation (e.g. `performance-feedback-direct-report`, `pushback-on-board-chair`, `decline-cofounder-ask`). Keep names anonymised — no real names of the other party.

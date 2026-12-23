@@ -115,7 +115,7 @@ Read, in this order:
 6. **Satellite state left by other skills.** Other programme skills leave dated artefacts and state files that are the best available evidence of what the leader has actually been working on and what they committed to. Sweep for them and read any that post-date the last journal entry:
    - Constraint and bottleneck outputs (e.g. `context/my-constraint.md`) — these name the leader's own stated blocker and usually carry a self-set review date
    - Any `context/*-state.json` — cadence and progress state for recurring skills
-   - The most recent items in `AI-Amplified-Programme/outputs/`, `decisions/` and `strategy/` — what was actually produced, and when
+   - The most recent lines in `Outputs/_index.md` (and the files in `Outputs/`), `context/recent-work.md`, and any older `decisions/` and `strategy/` folders — what was actually produced, and when
    Inheriting these is what makes the CoS feel like it has been paying attention rather than starting fresh.
 7. **Live signals, where connectors are available and relevant to the question.** These are the cross-checks no static context system can do — use them:
    - **Calendar** (next 2–3 weeks): time allocation vs stated priorities. A leader whose top objective needs a specific kind of meeting, with nothing of that kind booked in the next fortnight, is a Contradiction finding — whether that meeting is with investors, prospects, a lender, a landlord or their own operations manager.
@@ -246,7 +246,7 @@ overdue review dates the leader set themselves.]
 [Max 5. Each: action — owner — by when — route (skill/tool) if applicable.]
 ```
 
-Save a dated copy to `AI-Amplified-Programme/outputs/CoS/YYYY-MM-DD-cos-brief.md`, creating the folder if needed. If findings exceeded the cap, save the full diagnostic to `AI-Amplified-Programme/outputs/CoS/YYYY-MM-DD-cos-appendix.md` and link it from the Brief with one line.
+Save a dated copy to `Outputs/CoS/YYYY-MM-DD-cos-brief.md`, creating the folder if needed, and add a line for it to `Outputs/_index.md`. If findings exceeded the cap, save the full diagnostic to `Outputs/CoS/YYYY-MM-DD-cos-appendix.md` and link it from the Brief with one line.
 
 ### Step 6 — Update the journal and manifest
 

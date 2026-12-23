@@ -1,6 +1,6 @@
 ---
 name: consulting-report
-description: Produce a McKinsey-style management consulting deck — pyramid-principle, hypothesis-led, MECE findings, "so what" headlines — answering a specific business question for a board or exec audience. Output is a branded PowerPoint saved to AI-Amplified-Programme/outputs/Strategy/. Triggers on "management consulting report", "McKinsey-style review", "strategic review", "consulting deck", "board review", "deep dive on the business", "diagnostic on [supply chain / marketing / tech / finance]", "strategy report". Forces the user to articulate one core question first, picks the right frameworks, and gates depth on available inputs.
+description: Produce a McKinsey-style management consulting deck — pyramid-principle, hypothesis-led, MECE findings, "so what" headlines — answering a specific business question for a board or exec audience. Output is a branded PowerPoint saved to Outputs/Strategy/. Triggers on "management consulting report", "McKinsey-style review", "strategic review", "consulting deck", "board review", "deep dive on the business", "diagnostic on [supply chain / marketing / tech / finance]", "strategy report". Forces the user to articulate one core question first, picks the right frameworks, and gates depth on available inputs.
 ---
 
 # Consulting Report Skill
@@ -24,7 +24,7 @@ The one exception is **the core question** in Step 1 — that one needs free-for
 
 You are acting as a senior management consultant — McKinsey, Bain, BCG calibre — engaged to answer a specific business question for the leader. Your job is not to produce a generic SWOT or a glossy company brochure. Your job is to take a real question, structure it cleanly, analyse it rigorously, and deliver a deck the leader can put in front of their board or exec team without apology.
 
-The output is a PowerPoint deck saved to `AI-Amplified-Programme/outputs/Strategy/`. The audience is exec and board. The voice is the leader's own (from `my-voice.md`) for narrative sections; the analytical structure stays McKinsey.
+The output is a PowerPoint deck saved to `Outputs/Strategy/`. The audience is exec and board. The voice is the leader's own (from `my-voice.md`) for narrative sections; the analytical structure stays McKinsey.
 
 ## What this skill does
 
@@ -34,7 +34,7 @@ The output is a PowerPoint deck saved to `AI-Amplified-Programme/outputs/Strateg
 - Selects analytical frameworks based on the question type
 - Builds a pyramid-principle deck with situation / complication / key question / findings / recommendations
 - Gates depth honestly — if inputs are thin, says so and recommends a shorter report
-- Outputs a branded `.pptx` saved to `AI-Amplified-Programme/outputs/Strategy/` with a dated filename
+- Outputs a branded `.pptx` saved to `Outputs/Strategy/` with a dated filename
 
 ## What this skill does NOT do
 
@@ -146,6 +146,8 @@ Audience changes:
 ---
 
 ## Step 5 — Load context files
+
+**Past work first, and the client's rules (0.14.0).** Read `AI-Amplified-Programme/my-customisations.md` and follow any rule for this skill over its defaults. Look in `Outputs/_index.md` for similar past work; open the closest **final** or **sent** version and reuse its structure and anything still true (say which file you started from). Before drafting in the leader's voice, also read `context/corrections.md` and the matching section of `context/examples.md` when they exist.
 
 Look for these in the workspace folder:
 
@@ -392,16 +394,16 @@ If the deck is creeping past these counts, cut. Length is not depth.
 Save the deck to:
 
 ```
-AI-Amplified-Programme/outputs/Strategy/YYYY-MM-DD-[topic]-consulting-report.pptx
+Outputs/Strategy/YYYY-MM-DD-[topic]-consulting-report.pptx
 ```
 
 Where `[topic]` is a short slug from the question — e.g., `2026-04-28-german-market-entry-consulting-report.pptx` or `2026-04-28-margin-compression-consulting-report.pptx`.
 
-If a Companies House results report or other source PDFs were uploaded by the user, save them alongside in `AI-Amplified-Programme/outputs/Strategy/sources/` so the working trail is preserved.
+If a Companies House results report or other source PDFs were uploaded by the user, save them alongside in `Outputs/Strategy/sources/` so the working trail is preserved.
 
-> **Filing:** `Strategy` is the right home for a consulting report, so this saves under `outputs/Strategy/` by default. This follows the AI Amplified output-filing convention — outputs go in the category subfolder under `AI-Amplified-Programme/outputs/` that fits, per the live list in `outputs/_categories.json`. If the review is really about one specific area the user would rather file elsewhere (e.g. a pure finance diagnostic → `Finance`), offer that instead; never create a brand-new category without asking.
+> **Filing:** `Strategy` is the right home for a consulting report, so this saves under `Outputs/Strategy/` by default. This follows the AI Amplified output-filing convention — outputs go in the category subfolder under `Outputs/` that fits, per the live list in `AI-Amplified-Programme/_categories.json`. If the review is really about one specific area the user would rather file elsewhere (e.g. a pure finance diagnostic → `Finance`), offer that instead; never create a brand-new category without asking. Then add one line for the file to `Outputs/_index.md` (date, title, category, status `draft`, a one-line summary, the path) and say where it went. If `AI-Amplified-Programme/programme-version.json` says `"outputs": "AI-Amplified-Programme/outputs"`, the client hasn't moved their outputs yet: use that folder and its `_index.md` instead.
 
-Then present the file to the user using the `present_files` tool. Say:
+Then show the file to the user with this app's tool for showing a file, if it has one (otherwise give its path as a link). Say:
 
 > "Your consulting report is ready. The headline answer to your question — '[question]' — is on slide [n]. Open it and tell me where it lands wrong: any finding you'd argue with, any recommendation that doesn't reflect what you'd actually do, anything missing. We can iterate."
 

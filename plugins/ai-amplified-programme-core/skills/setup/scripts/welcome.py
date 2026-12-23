@@ -7,7 +7,10 @@ DM Sans typography, canonical wordmark/favicon assets embedded as base64.
 
 Usage:
     python welcome.py <output.html> [--phase welcome|complete] [--name NAME]
-        [--folders-json FOLDERS_JSON] [--guidance-status STATUS]
+        [--folders-json FOLDERS_JSON] [--guidance-status STATUS] [--spelling uk|us]
+
+--guidance-status is the state of AI-Amplified-Programme/AGENTS.md (created, updated or exists).
+--spelling us shows US spelling ("AI Amplified Program", "License"); folder names never change.
 
 Phases:
     welcome   — the initial welcome screen shown before setup runs
@@ -19,6 +22,9 @@ import base64
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "shared"))
+from spelling import to_us  # noqa: E402
 from datetime import datetime
 
 # ---------- brand assets ----------
@@ -417,15 +423,15 @@ def get_welcome_html(name="there"):
       <div class="step-num">1</div>
       <div>
         <h3>Creating your workspace<span class="dots"><span>.</span><span>.</span><span>.</span></span></h3>
-        <p>Setting up the folder structure where your context files, briefings, strategy reviews, and outputs will live.</p>
+        <p>Setting up your programme folder for your context files, and an <code>Outputs</code> folder beside it for everything Claude makes for you.</p>
       </div>
     </div>
 
     <div class="step active">
       <div class="step-num">2</div>
       <div>
-        <h3>Configuring Claude<span class="dots"><span>.</span><span>.</span><span>.</span></span></h3>
-        <p>Adding instructions to <code>CLAUDE.md</code> so every future session knows where to find your files and how to work with you.</p>
+        <h3>Writing your start file<span class="dots"><span>.</span><span>.</span><span>.</span></span></h3>
+        <p>Writing <code>AGENTS.md</code>, the file Claude (or any AI you use) reads first: where your files are, your language and how to work with you.</p>
       </div>
     </div>
 
@@ -508,9 +514,9 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
         guidance_symbol = "&#10003;"
         guidance_label = "Already configured"
         guidance_class = "muted"
-    elif guidance_status == "appended":
+    elif guidance_status in ("updated", "appended"):
         guidance_symbol = "&#8853;"
-        guidance_label = "Appended to existing file"
+        guidance_label = "Refreshed for this version"
         guidance_class = "accent"
     else:
         guidance_symbol = "&#43;"
@@ -838,12 +844,12 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
     <div class="done-card">
       <div class="done-card-header">
         <div class="done-icon">&#10003;</div>
-        <h3>Claude configured</h3>
+        <h3>Start file written</h3>
         <span class="status">Done</span>
       </div>
       <div class="row">
         <span class="row-icon {guidance_class}">{guidance_symbol}</span>
-        <span class="row-name">CLAUDE.md</span>
+        <span class="row-name">AGENTS.md</span>
         <span class="row-status">{guidance_label}</span>
       </div>
     </div>
@@ -877,7 +883,8 @@ def main():
     parser.add_argument("--phase", choices=["welcome", "complete"], default="welcome")
     parser.add_argument("--name", default="there", help="User's first name")
     parser.add_argument("--folders-json", default="[]", help="JSON array of {name, status} objects")
-    parser.add_argument("--guidance-status", default="created", choices=["created", "appended", "exists"])
+    parser.add_argument("--guidance-status", default="created", choices=["created", "updated", "appended", "exists"])
+    parser.add_argument("--spelling", default="uk", choices=["uk", "us"])
 
     args = parser.parse_args()
 
@@ -886,7 +893,11 @@ def main():
     else:
         html = get_complete_html(args.name, args.folders_json, args.guidance_status)
 
-    with open(args.output, "w") as f:
+    if args.spelling == "us":
+        d = datetime.now()
+        html = to_us(html).replace(f"Set up on {d.day} {d:%B %Y}", f"Set up on {d:%B} {d.day}, {d.year}")
+
+    with open(args.output, "w", encoding="utf-8") as f:
         f.write(html)
 
     print(f"Generated {args.phase} page → {args.output}")

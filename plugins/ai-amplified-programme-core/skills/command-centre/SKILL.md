@@ -2,7 +2,7 @@
 name: command-centre
 description: >
   Build, open, and update the leader's AI Amplified Command Centre: Today, Tasks
-  (Hyper Task in Pro), People, Strategy (objectives, metrics, risks, competitors)
+  (Hyper Task in Pro, live in the rail app or as a snapshot in chat), People, Strategy (objectives, metrics, risks, competitors)
   and Life (Pro), plus Setup, Programme map, Connected sources and Workflows in
   the menu. Generated from the plugin's skills, the context/ files and the data
   files, so it never goes stale. Trigger when the user says "command centre",
@@ -46,29 +46,20 @@ read-only and chat is the edit surface: Claude edits the right source and rebuil
 
 ## Standing programme instructions (apply for the whole session)
 
-This skill is the programme's session-start entry point — the workspace
-`CLAUDE.md` is a thin pointer that sends you here at the start of every session.
-When this skill loads, **read and hold these instructions for the rest of the
-session**; they are the standing rules that used to live in `CLAUDE.md`, now
-shipped with the plugin so they stay current on update.
+This skill is the programme's session-start entry point: the Claude project's instructions send every
+new conversation to `AI-Amplified-Programme/AGENTS.md`, and "hello" brings you here. When this skill
+loads, **read `AI-Amplified-Programme/AGENTS.md` and `AI-Amplified-Programme/my-customisations.md` and
+follow them for the rest of the session.** AGENTS.md is the client's own start file (programme format 2,
+from 0.14.0): the map of their context files, their language, the standing rules, filing and the rules
+for keeping context files right. `my-customisations.md` holds their own rules, which win over this
+plugin's defaults.
 
-**File locations** (all relative to the project root):
+If AGENTS.md is missing (a programme from before 0.14.0), use these defaults and offer the update in
+Step 0: context files in `AI-Amplified-Programme/context/`; outputs in `AI-Amplified-Programme/outputs/`
+with `_categories.json` beside them; voice from `context/my-voice.md` before any draft; brand from
+`context/brand-context.md` on visuals.
 
-- Context files live in `AI-Amplified-Programme/context/`: `my-voice.md`,
-  `my-role.md`, `business-context.md`, `brand-context.md`,
-  `competitive-context.md`, `my-objectives.md`, `my-stakeholders.md`,
-  `my-life.md`.
-- Programme state: `AI-Amplified-Programme/command centre/command-centre-data.json`
-  and `AI-Amplified-Programme/context/refresh-state.json`.
-- Outputs live under `AI-Amplified-Programme/outputs/`, organised into category
-  subfolders. The live category list is
-  `AI-Amplified-Programme/outputs/_categories.json` (seed set: Finance, Sales,
-  Strategy, Projects, Meetings, Marketing). Older or superseded work →
-  `AI-Amplified-Programme/archive/`.
-- Programme Setup artefacts (licence Terms, welcome/completion screens) live in
-  `Programme Setup/`.
-
-**Rules to follow all session:**
+**These rules apply whatever AGENTS.md says, because they protect the client:**
 
 - **Approved email senders only.** Never open, read, preview, search for or
   summarise an email (through any connector, bridge file or tool) unless its
@@ -90,34 +81,18 @@ shipped with the plugin so they stay current on update.
   (`list`, `check`, `approve`, `remove`, `owner`) and confirm in one line what
   changed. If an email the leader asks about is from someone unapproved, say so and
   offer to approve them; don't read it first.
-- **Voice.** Before drafting any communication — emails, LinkedIn posts,
-  messages, presentations, memos, any written content — read
-  `context/my-voice.md` first and apply it. Output should sound like the leader,
-  not generic AI. Check drafts against the voice profile's anti-patterns before
-  presenting.
-- **Context before analysis.** Before any briefing, review or analysis, load the
-  relevant context files. If one is missing, say so and offer to create it.
-- **Brand on visuals.** When generating slides, dashboards or HTML, apply
-  `context/brand-context.md` if it exists.
-- **File outputs smartly.** Save every finished output under
-  `AI-Amplified-Programme/outputs/` in the category subfolder that fits, with a
-  dated filename (e.g. `2026-04-20-board-briefing.md`). Read
-  `outputs/_categories.json` for the current categories. If one clearly fits,
-  save there and tell the user where. If it is ambiguous, or nothing fits, stop
-  and ask — offer the best existing folder or propose one new category — and only
-  create a new folder (adding it to `_categories.json`) once the user agrees.
-  Keep the set tight; never spawn a folder for a one-off.
-- **Decisions** link to the relevant objective from `my-objectives.md` when one
-  exists.
-- **Capture in passing.** When the user volunteers information that belongs in a
-  context file — a competitor move (`competitive-context`), a business change
-  (`business-context`), a new/shifted objective (`my-objectives`), or a
-  stakeholder change (`my-stakeholders`) — briefly offer to update the named file
-  (or `command-centre-data.json` for objectives/tasks/risks) and act only if they
-  say yes. One non-naggy offer per item; never repeat if declined.
+- **Never send, never delete.** Drafts only; anything unwanted goes to `archive/`.
+- **Context files change only on purpose**: when the leader asks you to remember
+  something, or agrees when you offer (one line, naming the file; never repeat a
+  declined offer). One-off edits to a draft are never saved as rules.
+- **File every output** as AGENTS.md says: the right category folder under `Outputs/`
+  (or the older `AI-Amplified-Programme/outputs/` until the client moves it; see
+  `programme-version.json` → `outputs`), a dated name, and one line in `_index.md`.
+- **Decisions** link to the relevant objective from `my-objectives.md` when one exists.
 
 **General principles:** be direct, no long preamble; point toward answers rather
-than spoon-feeding; no corporate jargon or AI filler.
+than spoon-feeding; no corporate jargon or AI filler. Write in the client's spelling
+(AGENTS.md → Language): US clients see "Command Center" and "AI Amplified Program".
 
 ## How it is built (single source of truth)
 
@@ -157,20 +132,12 @@ never changes between builds.
 Run these before building. They are idempotent and fast; don't narrate them
 unless they produce something the user should see.
 
-1. **Migrate a legacy workspace if needed.** Run the one-time CLAUDE.md
-   migration (it self-skips once done):
-
-   ```bash
-   python "<plugin-root>/hooks/migrate.py" "<workspace-root>"
-   ```
-
-   Parse the JSON it prints. If `status` is `migrated` or `data-only`, relay its
-   `message` to the user (it names the backup file, and for `data-only` asks
-   whether to trim a foreign section). On `noop` / `error`, say nothing.
-
-   After a `migrated` result, if `CLAUDE.md` still contains `{{USER_NAME}}` or
-   `{{USER_EMAIL}}` placeholders (the old file had no identity section), fill them
-   from the user's known name/email.
+1. **Programme version.** Read `AI-Amplified-Programme/programme-version.json`. If `format` is below 2, or
+   the file is missing but `context/` exists, the programme is from before 0.14.0: after the dashboard
+   is up, add one line, once per session: "Your programme is from an earlier version. Say 'update my
+   workspace' and I'll bring it up to date (about 5 minutes, nothing of yours is overwritten)." That
+   runs the `setup` skill, which finds the programme and offers the update. Never update silently.
+   If `format` is above 2, the folder was written by a newer plugin: say so and change nothing.
 
 2. **Refresh nudges from data.** Read
    `AI-Amplified-Programme/context/refresh-state.json`. For each entry with a
@@ -180,7 +147,8 @@ unless they produce something the user should see.
    "[file] hasn't been refreshed since [last_run] — want a quick update?"
    Never nag more than once per file per session.
 
-3. **Pro: Hyper Task status.** Only when this plugin has the `hyper-task` skill (Pro):
+3. **Pro: Hyper Task status.** Only when this plugin has the `hyper-task` skill (Pro). Read
+   `AI-Amplified-Programme/config.json` → `hyper_task.rail` (`true` when missing and the app is installed):
    - **No `AI-Amplified-Programme/hyper-task/` folder** (a new Pro user, or one who upgraded from an
      earlier version): after the dashboard is up, add one line, once per session: "Hyper Task (your task
      list, the desktop rail and the live Command Centre) isn't set up yet. Want to do it now? It takes
@@ -190,8 +158,12 @@ unless they produce something the user should see.
      `python3 "<plugin-root>/shared/migrate_programme.py" "<workspace-root>"` before building. It moves
      any tasks still in `command-centre-data.json` into `hyper-task/tasks.json` (backed up first; it does
      nothing once done). Say one line only if it moved tasks. If `hyper-task/app/VERSION` is missing or
-     older than this plugin, or `hyper-task/app/artifact.json` is missing (the earlier native app), say so
-     in one line and offer the hyper-task-setup **Update** steps.
+     older than this plugin, or (with the rail) `hyper-task/app/artifact.json` is missing (the earlier
+     native app), say so in one line and offer the hyper-task-setup **Update** steps.
+   - **Command Centre only** (`rail` is `false`): before building, merge the sweeps' change files, because
+     there is no app to do it: `python3 "<plugin-root>/shared/inbox.py" "<workspace-root>"`. Say one line
+     only if it merged something ("Brought in this morning's sweep: 3 new tasks, 2 drafts") or refused a
+     file (name it, and say the reason is in `hyper-task/app/hypertask.log`).
 
 ### Step 1 — Confirm workspace
 Verify an `AI-Amplified-Programme/` folder exists at the project root. If
@@ -242,11 +214,12 @@ files and the data file, and writes
 prints the absolute output path. It is idempotent — safe to re-run any time.
 
 ### Step 4 — Surface it
-- **Pro with Hyper Task running:** the live window updates by itself; say "it's up to date in your
+- **Pro with the Hyper Task rail running:** the live window updates by itself; say "it's up to date in your
   Command Centre (click the rail's dashboard icon)". Offer the snapshot only if they're away from that
   computer.
-- **Otherwise:** present the printed `command-center.html` with the file-presenting tool your surface has
-  (in Cowork, `present_files` or SendUserFile), so it opens in the sidebar. A markdown link alone is not enough.
+- **Otherwise (Core, Command Centre only, or away from the rail):** show the printed `command-center.html`
+  in the chat with this app's tool for showing a file, if it has one, so it opens beside the
+  conversation. If there's no such tool, or it fails twice, give the file's path as a link in one line.
 
 ### Step 5 — One-line confirmation
 One sentence in chat: what changed (e.g. "Added the Royal Mint task, due Monday")

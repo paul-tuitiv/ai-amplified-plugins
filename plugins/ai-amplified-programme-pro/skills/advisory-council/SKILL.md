@@ -269,7 +269,7 @@ Three follow-ups the user may take. Support all three, without advertising them 
 - **Pushing back at a seat** — "The Money is wrong about the payback" — that seat answers
   in character, and may concede. Seats that never concede are props.
 - **"Save this"** — write a short Council Note to
-  `AI-Amplified-Programme/outputs/Council/YYYY-MM-DD-<slug>.md` containing the question,
+  `Outputs/Council/YYYY-MM-DD-<slug>.md` (with a line in `Outputs/_index.md`) containing the question,
   the surfaced points, the split and the test. Only when asked, or when the session has
   clearly been a substantial one and a record would be useful — offer it in a single line,
   don't push.

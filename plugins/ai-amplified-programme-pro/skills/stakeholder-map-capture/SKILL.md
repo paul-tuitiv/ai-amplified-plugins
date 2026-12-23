@@ -504,7 +504,7 @@ If yes, update `my-objectives.md` to add a `Primary stakeholder` line under each
 
 ## Step 5 — Present the output
 
-Once saved, present the file to the user with the `present_files` tool. Then say:
+Once saved, show the file to the user with this app's tool for showing a file, if it has one (otherwise give its path as a link). Then say:
 
 > "Your stakeholder map is ready. This is the document that other skills will load whenever
 > they're drafting *for* or *to* a named person — emails, board papers, briefings, hard
@@ -599,6 +599,19 @@ block already exists, update it in place. Do not store this anywhere else.
 
 ---
 
+## Before you save (0.14.0): size, history and the client's rules
+
+- **About two pages.** Keep the context file to about two pages (roughly 1,000 words, the
+  `<!-- command-centre -->` block not counted). If the capture runs longer, keep what changes decisions
+  and drafts, merge repeats, and move the rest to `AI-Amplified-Programme/archive/context/<file>-<YYYY-MM-DD>.md`.
+  Tell the leader in one line what moved.
+- **Keep the old version.** When this skill rewrites an existing file (an update session), copy the
+  current file to `AI-Amplified-Programme/archive/context/<file>-<YYYY-MM-DD>.md` first.
+- **Their rules win.** Follow anything in `AI-Amplified-Programme/my-customisations.md` that applies to
+  this file or skill, and write in the language and spelling in `context/my-preferences.md`.
+- **Corrections.** If the leader corrects how you've described them during the interview and it's a
+  lasting lesson ("never call it a turnaround"), offer once to add it to `context/corrections.md`.
+
 ## Finalise — run on success
 
 Once the context file is written (and any command-centre block at its top updated):
@@ -610,7 +623,7 @@ Once the context file is written (and any command-centre block at its top update
    ```
 
 2. **Rebuild the command centre** so the new context shows immediately, then
-   surface it with `mcp__cowork__present_files`. Don't narrate the rebuild:
+   show it to the user the same way (the app's tool for showing a file, or the path). Don't narrate the rebuild:
 
    ```bash
    python "<plugin-root>/skills/command-centre/scripts/build_command_centre.py" "<workspace-root>"

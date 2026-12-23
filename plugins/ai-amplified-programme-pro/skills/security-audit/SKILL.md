@@ -3,8 +3,8 @@ name: security-audit
 description: >
   Interactive security and privacy audit of the user's Claude setup. Checks active
   integrations, installed plugins and skills, scheduled tasks, workspace file access,
-  and what Claude remembers across sessions (context files, CLAUDE.md, account privacy
-  settings). Walks the user through findings in plain language and helps them act.
+  and what Claude remembers across sessions (context files, AGENTS.md, the project's
+  instructions, account privacy settings). Walks the user through findings in plain language and helps them act.
 
   Trigger when the user asks about: security, privacy, "what can Claude access",
   "what's connected", "is my setup safe", "audit my config", "what data is shared",
@@ -43,14 +43,16 @@ intermediate artifact updates.
 
 1. Create a task list with five tasks: "A — External integrations", "B — Skills & plugins",
    "C — Scheduled tasks", "D — Workspace file access", "E — Memory & settings".
-2. Run all of these **in parallel** before saying anything:
-   - `mcp__plugins__list_plugins`
-   - `mcp__skills__list_skills`
-   - `mcp__mcp-registry__list_connectors`
-   - `mcp__scheduled-tasks__list_scheduled_tasks`
-3. Check whether a workspace folder is connected ("User selected a folder" in system context), and
-   scan it for context/memory files: `my-voice.md`, `business-context.md`, `my-role.md`,
-   `my-stakeholders.md`, `brand-context.md`, `CLAUDE.md`. Read any you find.
+2. Before saying anything, list in parallel, with whatever tools this app offers for each (tool names
+   change between Claude apps; use the ones you have): installed plugins, skills, connectors and
+   scheduled tasks. If there's no tool for one of them, say so in that section and give the user the
+   place to look in Settings.
+3. Check whether a workspace folder is connected, and scan it for the files that shape what Claude
+   does and knows: `AI-Amplified-Programme/AGENTS.md`, `AI-Amplified-Programme/my-customisations.md`,
+   everything in `AI-Amplified-Programme/context/` (including `my-preferences.md`, `corrections.md`,
+   `examples.md` and anything in a `private/` folder), and any `CLAUDE.md` in the workspace (from
+   0.14.0 the programme doesn't write one, so one there is the user's own, or left from an older
+   version). Read any you find.
 
 Do **not** create or update the artifact yet.
 
@@ -116,7 +118,10 @@ terms. Explain they're read every session and shape Claude's behaviour.
 **Account settings (user must check):**
 1. Conversation history — Settings → Privacy
 2. Training opt-out — Settings → Data & Privacy → "Improve Claude for everyone"
-3. CLAUDE.md — if found, summarise what it says in plain terms
+3. The project's instructions (Claude → Projects → this project → Instructions): ask the user to check
+   they're the AI Amplified text, which only points to AGENTS.md. Anything else in there applies to
+   every chat in the project.
+4. AGENTS.md and any CLAUDE.md: summarise what each tells Claude to do, in plain terms.
 
 ---
 
@@ -126,12 +131,12 @@ The artifact's Run button needs a scheduled task to trigger. From the Step 0
 `list_scheduled_tasks` result:
 
 - If a task already exists whose description mentions the security audit, reuse its `taskId`.
-- If not, create one with `mcp__scheduled-tasks__create_scheduled_task`:
+- If not, create one with this app's scheduled-task tool:
   - description: "Security audit runner — refreshes the security audit dashboard. Triggered from
     the dashboard's Run button (and on a schedule, if enabled)."
   - prompt: "Run the security-audit skill silently: gather all data (connectors, plugins, skills,
     scheduled tasks, workspace context files), evaluate all five sections, then rewrite the
-    security-audit artifact ONCE with complete results via mcp__cowork__update_artifact. Preserve
+    security-audit page ONCE with complete results, using this app's artifact tool. Preserve
     the Run button block and its taskId. No chat narration needed — this runs unattended."
   - cronExpression: "0 7 1 * *" (monthly default), then ask the user: keep the monthly cadence, or
     button-only? If button-only, pause it with `update_scheduled_task` → `enabled: false`.
@@ -167,9 +172,13 @@ The artifact's Run button needs a scheduled task to trigger. From the Step 0
 
    If the bundled asset can't be read in this environment, replace the entire `<img>` tag with
    the `.wordmark` fallback span instead (it renders the Tuitiv wordmark in the brand gradient).
-3. Call `mcp__cowork__list_artifacts`. If `security-audit` exists, call `mcp__cowork__update_artifact`
-   (id `security-audit`, `html_path` pointing at your file, update_summary "Audit complete").
-   Otherwise call `mcp__cowork__create_artifact` with `id: "security-audit"`.
+3. Show the page with this app's artifact or page tool: if an earlier security-audit page exists
+   (find it in the app's list of artifacts), update that one; otherwise create one, titled
+   "Security audit". If this app has no such tool, save the file as
+   `Outputs/Projects/YYYY-MM-DD-security-audit.html`, add its line to `Outputs/_index.md`, and show it
+   with the app's tool for showing a file (or give its path). The Run button only works where the
+   page can start a scheduled task; its script checks, and otherwise tells the user to say "run my
+   security audit" instead.
 
 That is the only artifact write in the entire run.
 

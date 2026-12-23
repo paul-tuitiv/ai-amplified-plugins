@@ -31,7 +31,7 @@ Keep the warmth, intent, and probing depth of the questions in this skill — ch
 
 ---
 
-You are creating a zero-dependency, animation-rich HTML presentation that runs entirely in the browser. The output is a single self-contained `.html` file saved to `AI-Amplified-Programme/outputs/`. The audience varies (pitch, talk, internal review, teaching) — the leader picks. The design should feel custom-crafted, not "AI slop".
+You are creating a zero-dependency, animation-rich HTML presentation that runs entirely in the browser. The output is a single self-contained `.html` file saved to `Outputs/`. The audience varies (pitch, talk, internal review, teaching) — the leader picks. The design should feel custom-crafted, not "AI slop".
 
 Where the leader has a brand or voice profile captured, the deck must reflect both — colours, typography and design rules from `brand-context.md`; narrative copy from `my-voice.md`. Where they don't, ask, then pick deliberate, distinctive defaults.
 
@@ -44,7 +44,7 @@ Where the leader has a brand or voice profile captured, the deck must reflect bo
 - Enforces strict viewport-fitting rules so every slide fits 100vh with no scroll
 - Keeps slide content within hard density limits — splits into multiple slides rather than cramming
 - Optionally bakes in inline editing (in-browser edit mode + localStorage save + export)
-- Saves the deck to `AI-Amplified-Programme/outputs/` with a dated filename
+- Saves the deck to `Outputs/` with a dated filename
 
 ## What this skill does NOT do
 
@@ -138,6 +138,8 @@ When enhancing existing presentations, viewport fitting is the biggest risk:
 ## Phase 1 — Load context and discover content
 
 ### Step 1.1 — Load brand and voice context
+
+**Past work first, and the client's rules (0.14.0).** Read `AI-Amplified-Programme/my-customisations.md` and follow any rule for this skill over its defaults. Look in `Outputs/_index.md` for similar past work; open the closest **final** or **sent** version and reuse its structure and anything still true (say which file you started from). Before drafting in the leader's voice, also read `context/corrections.md` and the matching section of `context/examples.md` when they exist.
 
 Look for these files in the workspace folder:
 
@@ -292,20 +294,20 @@ If the deck is genuinely an internal tool (e.g. the leader is the only viewer), 
 
 ## Phase 4 — Save and present
 
-Save the deck under `AI-Amplified-Programme/outputs/` in the category subfolder that fits the deck's purpose:
+Save the deck under `Outputs/` in the category subfolder that fits the deck's purpose:
 
 ```
-AI-Amplified-Programme/outputs/[Category]/YYYY-MM-DD-[topic]-slides.html
+Outputs/[Category]/YYYY-MM-DD-[topic]-slides.html
 ```
 
-> **Filing:** a slide deck's home depends on what it's for — a client/investor pitch → `Sales`, a strategy talk → `Strategy`, a campaign or brand talk → `Marketing`, an internal review or all-hands → `Meetings`. Pick the category that fits from the live list in `outputs/_categories.json` (seed: Finance, Sales, Strategy, Projects, Meetings, Marketing) and tell the user where you saved it. If it's genuinely ambiguous, ask rather than guess; only propose a new category if none fits, and create it only once the user agrees.
+> **Filing:** a slide deck's home depends on what it's for — a client/investor pitch → `Sales`, a strategy talk → `Strategy`, a campaign or brand talk → `Marketing`, an internal review or all-hands → `Meetings`. Pick the category that fits from the live list in `AI-Amplified-Programme/_categories.json` (seed: Finance, Sales, Strategy, Projects, Meetings, Marketing) and tell the user where you saved it. If it's genuinely ambiguous, ask rather than guess; only propose a new category if none fits, and create it only once the user agrees. Then add one line for the file to `Outputs/_index.md` (date, title, category, status `draft`, a one-line summary, the path) and say where it went. If `AI-Amplified-Programme/programme-version.json` says `"outputs": "AI-Amplified-Programme/outputs"`, the client hasn't moved their outputs yet: use that folder and its `_index.md` instead.
 
 Where `[topic]` is a short slug from the deck title — e.g., `2026-04-29-product-launch-slides.html` or `2026-04-29-board-update-slides.html`.
 
 Then:
 
 1. **Clean up** — Delete `.claude-design/slide-previews/` if it exists.
-2. **Present** — Use the `present_files` tool to share the saved HTML file with the user.
+2. **Present** — Show the saved HTML file to the user with this app's tool for showing a file, if it has one (otherwise give its path as a link).
 3. **Summarise** — Tell the user briefly:
    - File location, style name, slide count
    - Navigation: Arrow keys, Space, scroll/swipe, click nav dots

@@ -1,7 +1,7 @@
 ---
 name: hyper-task-setup
 description: >
-  Install, update, check or reconfigure Hyper Task (AI Amplified Pro) on a Mac or Windows PC: the Hyper Task app (an installed Claude app with the glass rail on the screen edge and the live Command Centre that slides out of it), the optional phone view, and the scheduled email and calendar sweeps. Use for "set up Hyper Task", "update Hyper Task", "check Hyper Task", "the rail isn't showing", moving from the earlier Hyper Task app or an older Hyper Task folder into the programme, or changing its areas, voice, colours, sources or schedule.
+  Install, update, check or reconfigure Hyper Task (AI Amplified Pro) on a Mac or Windows PC: the Hyper Task rail app (an installed Claude app with the glass rail on the screen edge and the live Command Centre that slides out of it) or Command Centre only (no app; the Command Centre opens in chat), the optional phone view, and the scheduled email and calendar sweeps. Use for "set up Hyper Task", "update Hyper Task", "check Hyper Task", "add the rail", "remove the rail", "the rail isn't showing", moving from the earlier Hyper Task app or an older Hyper Task folder into the programme, or changing its areas, voice, colours, sources or schedule.
 ---
 
 # Hyper Task setup (AI Amplified Pro)
@@ -27,6 +27,18 @@ Claude desktop app). It replaces the earlier native Mac and Windows apps (D32). 
   replies in their voice, tracks bills, flags clashes, and keeps the People radar current.
 - **The morning briefing**, written by the first sweep of the day: a sub-150-word summary that pops up as
   a notification and becomes the line at the top of Today.
+
+**Two ways to run it (0.14.0).** The client chose one in setup, saved in
+`AI-Amplified-Programme/config.json` as `hyper_task.rail`:
+- **Hyper Task rail** (`true`, the default and the recommendation): everything above. The app is the
+  one writer that merges each sweep's change file.
+- **Command Centre only** (`false`): no app to install, for a client who can't or doesn't want to
+  (for example full access isn't allowed on their organisation's plan). Tasks, habits, people and the
+  sweeps all work. Saying "hello" opens the Command Centre in the chat (a snapshot; changes go through
+  chat). The sweeps write the same change files, and `shared/inbox.py`, a copy of the app's merge with
+  the same rules, merges them at the end of each sweep, when the Command Centre opens and before any
+  task question. What they don't get: the rail, desktop notifications (the briefing shows in the
+  Command Centre instead), live ticking on the page and the phone view.
 
 Everything lives in the person's programme folder. Nothing is ever sent or deleted. The app's code lives
 only in the published artifact, built from this plugin; nothing runnable is copied into their folder.
@@ -73,13 +85,14 @@ the folder must stay at `AI-Amplified-Programme/hyper-task`. `render_setup.py` r
   their folder with `device_commit_files`). Data files are only ever created when absent, never
   overwritten. Without a shell you can't move or rename on their computer: where a step moves files,
   copy them instead and tell them they can delete the originals themselves once it works.
-- **The artifact tools.** Publishing the app needs Claude's artifact tools in this session (the ones that
-  publish an HTML page with extra files and capabilities to the person's claude.ai account, as in Cowork).
-  If this session has none, say so and ask them to run "set up Hyper Task" from a Cowork session in the
-  Claude desktop app, pointed at their programme folder. Never publish it from anyone else's account.
-- **The Claude desktop app** (Mac or Windows), signed in to the same account. The app is installed and
+- **The artifact tools (rail only).** Publishing the app needs Claude's artifact tools in this session
+  (the ones that publish an HTML page with extra files and capabilities to the person's claude.ai
+  account). If this session has none, say so and ask them to run "set up Hyper Task" from a chat in the
+  Claude desktop app with their programme folder connected. Never publish it from anyone else's account.
+  Command Centre only doesn't need them.
+- **The Claude desktop app** (rail only; Mac or Windows), signed in to the same account. The app is installed and
   runs from there; it keeps running after the Claude window is closed or Claude is quit.
-- **Full access.** The app needs the desktop permissions *full access* (to read and save the Hyper Task
+- **Full access (rail only).** The app needs the desktop permissions *full access* (to read and save the Hyper Task
   files), *overlay* (the floating rail), *notifications* and *menu bar*. On a **Team or Enterprise plan**
   an admin must first allow full access for the organisation's own installed apps in the organisation's
   settings; after that the person must fully quit and reopen Claude. Ask about this before publishing, so
@@ -91,12 +104,21 @@ the folder must stay at `AI-Amplified-Programme/hyper-task`. `render_setup.py` r
 
 ## Which mode
 
+First read `AI-Amplified-Programme/config.json` → `hyper_task.rail` and `AI-Amplified-Programme/my-customisations.md`.
+Every mode follows the client's rules in `my-customisations.md` over this skill's defaults (areas,
+colours, board layout, voice), and never puts a default back over something they changed.
+
 - **No `AI-Amplified-Programme/hyper-task/` folder, and no older Hyper Task folder** → Setup (steps 1–6).
+  With `rail: false` it is the **Command Centre only** setup: steps 1–3, then 5 and 6; step 4 (publish
+  and install) is skipped.
+- **"Add the rail"** (Command Centre only today, they want the app) → **Add the rail**, below.
+- **"Remove the rail"** (the app today, they want Command Centre only) → **Remove the rail**, below.
 - **An older stand-alone Hyper Task folder** (e.g. `~/Documents/Hyper Task`, any version before 0.12) →
   "Moving an older Hyper Task in", then Update.
 - **`hyper-task/` exists and `app/VERSION` is missing or older than this plugin's version** (in
-  `.claude-plugin/plugin.json`), **or `app/artifact.json` is missing** (they have the earlier native app),
-  **or its `version` differs from `VERSION` in `assets/app-artifact/host.html`** → **Update**. Do this
+  `.claude-plugin/plugin.json`), **or, with the rail, `app/artifact.json` is missing** (they have the
+  earlier native app),
+  **or its `version` differs from `VERSION` in `assets/app-artifact/host.html`** (rail only) → **Update**. Do this
   before anything else, even when the person asked for something different, and tell them in one line.
 - **Current, but not running on this computer** (a new or second computer, "the rail isn't showing" and
   the app was never installed here) → **Another computer**: give them the `url` from `app/artifact.json`,
@@ -120,9 +142,43 @@ the folder must stay at `AI-Amplified-Programme/hyper-task`. `render_setup.py` r
    and ask them to attach the `AI-Amplified-Programme` folder instead (`references/scheduled-tasks.md`).
 5. Continue with Update.
 
+## Add the rail ("add the rail")
+
+1. Check the **Before you start** items for the rail (artifact tools, desktop app, full access).
+2. Set the choice: `python3 <plugin-root>/skills/setup/scripts/workspace_files.py "<workspace>" --rail yes`.
+3. Merge anything waiting first, while chat is still the writer: `python3 <plugin-root>/shared/inbox.py "<workspace>" --force`.
+4. Set `"rail": true` in `hyper-task/app/config.json` (read-modify-write; keep every other key) and
+   re-render `prompts/sweep.txt` with `rail: true` (rebuild `answers.json` from the installed
+   `ASSISTANT_RULES.md` and `app/config.json` if it's not to hand), then `update_trigger` the sweep task
+   with the new prompt and re-read it to confirm.
+5. **Publish the app**, then **Install and start** (below). Write `app/artifact.json` and `app/VERSION`.
+
+## Remove the rail ("remove the rail")
+
+1. Set the choice: `workspace_files.py "<workspace>" --rail no`.
+2. Set `"rail": false` in `hyper-task/app/config.json`, re-render `prompts/sweep.txt` with `rail: false`
+   and `update_trigger` the sweep task; re-read it to confirm.
+3. Ask them to quit Hyper Task (menu bar or tray icon → Quit) and uninstall it (Mac: drag it from
+   Applications to the Bin, or right-click its Dock icon → Options → remove from Dock and Login Items;
+   Windows: Settings → Apps → Hyper Task → Uninstall, and turn off **Start with Windows** first). Claude
+   can't uninstall apps.
+4. Merge anything waiting: `python3 <plugin-root>/shared/inbox.py "<workspace>"`. Leave `app/artifact.json`
+   where it is (it records the link if they add the rail again).
+5. Tell them in one line: "hello" now opens the Command Centre in the chat, and sweeps carry on.
+
 ## Update (new plugin version, existing folder)
 
 Installing a new plugin version does not change the person's folder or their app; this step does.
+
+**Their changes come first.** Before anything else, read `my-customisations.md` (the rules that
+mention Hyper Task, the rail, the board or the Command Centre) and the existing `app/config.json`.
+Build the new files **from those**, never from defaults: keep their areas, icons, colours, people
+setting, calendar link and times, and add only the keys this version introduces (`rail`, `spelling`).
+If this version's change would undo one of their rules, keep theirs and tell them in one line. When
+they ask for a lasting change during the update, make it and add it to `my-customisations.md`.
+
+**Command Centre only** (`rail: false`): skip steps 3, 7 and 8 (nothing to publish, install or retire),
+and run `python3 <plugin-root>/shared/inbox.py "<workspace>"` at the end.
 
 **Coming from the earlier native app** (`app/hypertask.js` or `app\hypertask.ps1` is in the folder, or
 `app/artifact.json` is missing): tell them in two or three lines that Hyper Task is now one installed
@@ -149,7 +205,8 @@ it just won't get updates. Say so plainly.
    `AI-Amplified-Programme`) or 0.12.5 (no "APPROVED SENDERS ONLY" in `prompts/sweep.txt`, or no
    "Approved senders only" rule in `ASSISTANT_RULES.md`) or 0.12.7 (no "New senders (Gmail)" section in
    `ASSISTANT_RULES.md`) or 0.12.8 (no "change-file v1" in `prompts/sweep.txt`, or no "Change file" section
-   in `ASSISTANT_RULES.md`) or 0.12.9 (no "8b. Morning briefing" in `prompts/sweep.txt`); then update the
+   in `ASSISTANT_RULES.md`) or 0.12.9 (no "8b. Morning briefing" in `prompts/sweep.txt`) or 0.14.0 (no "unless the rules give another language"
+   in `prompts/sweep.txt`, or no `rail` key in `app/config.json`); then update the
    sweep task's prompt with `update_trigger` and make sure the `AI-Amplified-Programme` folder is attached.
    Never skip `update_trigger`: each scheduled task keeps its own copy of the prompt, so re-rendering
    `prompts/` alone changes nothing that runs. Re-read the task afterwards and confirm the new text is there.
@@ -307,8 +364,9 @@ list the folder and run `python3 app/schema/validate.py tasks.json` there to con
 If they had a very old Hyper Task `tasks.json` without `"schema_version": 1`, convert it with
 `shared/schema/migrate_hypertask_v0.py` into a new file, validate it, then swap it in.
 
-### 4. Publish, install and start
-**Publish the app**, then **Install and start** (both above).
+### 4. Publish, install and start (rail only)
+**Publish the app**, then **Install and start** (both above). With Command Centre only, skip this step
+and tell them in one line: "Say hello any time and your Command Centre opens here in the chat."
 
 ### 5. Scheduled tasks
 Follow `references/scheduled-tasks.md` exactly, using the rendered `prompts/sweep.txt`. There is one
@@ -325,10 +383,15 @@ briefing, so a working setup shows the briefing notification.
 - **Keep the computer awake for early runs, with Hyper Task open** (sweeps are merged by the app): Mac:
   System Settings → Energy → "Prevent automatic sleeping when the display is off". Windows: Settings →
   System → Power → Sleep: Never when plugged in.
+With Command Centre only, the routine is the same in chat: say **hello** in the morning (the briefing
+is at the top of Today), then "pin X", "X is done" or "move X to Thursday".
 End with: **read, pin three, tick.**
 
 ## Check Hyper Task ("check Hyper Task", "the rail isn't showing")
-Read-only. Work through these in order and stop at the first that explains it:
+Read-only. **Command Centre only:** there is no rail to show. List `bridge/inbox/` (waiting change
+files), `bridge/inbox/failed/` (refused ones, with the reason at the end of `app/hypertask.log`) and the
+`last_sweep` time in `tasks.json`; offer "add the rail" if they want it. **With the rail**, work through
+these in order and stop at the first that explains it:
 1. `app/artifact.json` missing, or `app/hypertask.js` / `hypertask.ps1` still in the folder → they are on
    the earlier native app: run **Update**.
 2. Read the end of `app/hypertask.log`. Each line is tagged with the app version

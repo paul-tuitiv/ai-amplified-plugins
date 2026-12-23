@@ -38,7 +38,11 @@ answers.json:
   "voice": "Short, warm and plain. Opens 'Hi <name>', closes 'Thanks' + 'Sam'. No exclamation marks.",
   "sweep_times": ["06:15", "12:15", "17:15"],
   "money": true,
-  "habits": ["Move for 30 minutes", "No phone after 10pm"]   optional keystone habits (up to 8), ticked daily on the dashboard
+  "habits": ["Move for 30 minutes", "No phone after 10pm"],  optional keystone habits (up to 8), ticked daily on the dashboard
+  "rail": true,                           0.14.0: true = the Hyper Task rail app merges sweeps (default);
+                                          false = Command Centre only: shared/inbox.py merges them
+  "spelling": "uk"                        0.14.0: uk | us (from context/my-preferences.md); the app's own
+                                          words follow it, and drafts are written in it
 }
 """
 import argparse, colorsys, json, re, sys
@@ -168,6 +172,16 @@ def write(path, text, force):
     tmp = path.with_suffix(path.suffix + ".tmp"); tmp.write_text(text, encoding="utf-8"); tmp.replace(path)
     print(f"wrote {path}")
 
+MERGE_APP = ("10. Check it arrived: list hyper-task/bridge/inbox/ (device_bash, or device_list_dir on DEVICE_ROOT + \"/hyper-task/bridge/inbox\"). "
+             "Wait 15 seconds and look again: if it has moved to inbox/done/ the app has merged it; if it is still in the inbox, the app isn't running "
+             "and will merge it when it starts (say so); if it is in inbox/failed/, say so on the first line.")
+MERGE_NO_APP = ("10. Merge it ({owner} uses the Command Centre without the Hyper Task app, so nothing else merges change files). If one shell in this "
+                "session can reach both the AI Amplified plugin's own shared/inbox.py and the \"{prog}\" folder, run "
+                "`python3 \"<the plugin's folder>/shared/inbox.py\" \"<the {prog} folder>\"` and report its \"merged\", \"waiting\" and \"refused\" lists. "
+                "Use only the plugin's own copy: never write, copy, change or recreate that script or any other. If it can't be reached, leave the change "
+                "file in hyper-task/bridge/inbox/: it is merged the next time {owner} opens the Command Centre (says hello), so say \"waiting for the next hello\".")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--answers"); ap.add_argument("--out")
@@ -209,7 +223,11 @@ def main():
          "COMPUTER": computer, "FOLDER": folder, "FOLDER_NAME": folder_name, "PROG_NAME": prog_name,
          "CALENDAR_URL": {"outlook": "https://outlook.office.com/calendar/view/day"}.get(a["calendar"], "https://calendar.google.com/calendar/u/0/r/day"),
          "EMAIL_STEP": em["step"].format(owner=owner), "CALENDAR_STEP": ca["step"].format(owner=owner),
-         "DRAFT_STEP": em["draft"], "CALENDAR_FALLBACK": ca["fallback"]}
+         "DRAFT_STEP": em["draft"], "CALENDAR_FALLBACK": ca["fallback"],
+         "RAIL_ON": "false" if a.get("rail", True) is False else "true",
+         "SPELLING": "us" if str(a.get("spelling", "uk")).lower() == "us" else "uk",
+         "SPELLING_NAME": "US English" if str(a.get("spelling", "uk")).lower() == "us" else "UK English",
+         "MERGE_STEP": (MERGE_APP if a.get("rail", True) is not False else MERGE_NO_APP).format(owner=owner, prog=prog_name)}
     write(out / "ASSISTANT_RULES.md", fill((T / "ASSISTANT_RULES.template.md").read_text(encoding="utf-8"), v), o.force)
     write(out / "prompts/sweep.txt", fill((T / "sweep.prompt.txt").read_text(encoding="utf-8"), v), True)
     print("connectors needed: " + (", ".join(sorted({x for x in (em["connector"], ca["connector"]) if x}))))

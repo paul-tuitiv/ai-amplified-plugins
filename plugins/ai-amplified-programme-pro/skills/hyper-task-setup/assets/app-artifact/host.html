@@ -131,7 +131,7 @@ html.dash #dclose{display:grid}
 
 <script type="module">
 {
-const VERSION = "artifact 0.3.1";
+const VERSION = "artifact 0.3.2";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -410,7 +410,42 @@ async function mtime(name) { const s = await desktop.fs.stat(P(name)).catch(() =
 async function log(s) { await desktop.fs.appendFile(P("app/hypertask.log"), `${new Date().toISOString()} ${VERSION}: ${s}\n`).catch(() => {}); }
 let chain = Promise.resolve();                         // every change to the files goes through here, one at a time
 const serial = (fn) => (chain = chain.then(fn).catch((e) => log("error: " + (e && e.message || e))));
-function notify(title, body) { desktop.notification.show({ body: `${title}: ${body}`.slice(0, 300) }).catch(() => {}); }
+function notify(title, body) { desktop.notification.show({ body: spell(`${title}: ${body}`).slice(0, 300) }).catch(() => {}); }
+
+// ----- spelling (0.14.0): US clients see US spelling on this page and in alerts; folder names never change -----
+let SPELL = "uk";
+try { if (localStorage.getItem("ht-spelling") === "us") SPELL = "us"; } catch {}
+const US_WORDS = [[/\bProgramme(s?)\b/g, "Program$1"], [/\bprogramme(s?)\b/g, "program$1"], [/\bCentre\b/g, "Center"], [/\bcentre\b/g, "center"],
+  [/\bOrganisation/g, "Organization"], [/\borganisation/g, "organization"], [/\bColour/g, "Color"], [/\bcolour/g, "color"],
+  [/\bLicence\b/g, "License"], [/\blicence\b/g, "license"], [/\bRecognise/g, "Recognize"], [/\brecognise/g, "recognize"],
+  [/\b([Oo])rganis(e|ed|es|ing)\b/g, "$1rganiz$2"], [/\b([Pp])rioritis(e|ed|es|ing)\b/g, "$1rioritiz$2"], [/\b([Ss])ummaris(e|ed|es|ing)\b/g, "$1ummariz$2"],
+  [/\b([Pp])ersonalis(e|ed|es|ing)\b/g, "$1ersonaliz$2"], [/\b([Ff])avourite/g, "$1avorite"], [/\b([Bb])ehaviour/g, "$1ehavior"]];
+function spell(s) {
+  if (SPELL !== "us" || typeof s !== "string" || !s) return s;
+  // paths and folder names (anything with / or \, and AI-Amplified-Programme) are kept as they are
+  return s.split(/(AI-Amplified-Programme\S*|\S*[\/\\]\S*)/).map((p, i) => (i % 2 ? p : US_WORDS.reduce((t, [r, v]) => t.replace(r, v), p))).join("");
+}
+function spellNode(root) {
+  if (SPELL !== "us" || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = root; n; n = w.nextNode()) {
+    if (n.nodeType === 3) { const t = spell(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; continue; }
+    if (n.nodeType !== 1 || n.tagName === "SCRIPT" || n.tagName === "STYLE") continue;
+    for (const a of ["title", "aria-label", "placeholder"]) if (n.hasAttribute && n.hasAttribute(a)) { const v = n.getAttribute(a), t = spell(v); if (t !== v) n.setAttribute(a, t); }
+  }
+}
+let spellObs = null;
+function setSpell(v) {
+  const want = v === "us" ? "us" : "uk";
+  try { localStorage.setItem("ht-spelling", want); } catch {}
+  if (want === SPELL && (want === "uk" || spellObs)) return;
+  SPELL = want;
+  if (SPELL !== "us" || !document.body) return;
+  spellNode(document.body);
+  spellObs = new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") spellNode(m.target); else m.addedNodes.forEach(spellNode); } });
+  spellObs.observe(document.body, { subtree: true, childList: true, characterData: true });
+}
+document.addEventListener("DOMContentLoaded", () => { if (SPELL === "us") { SPELL = "uk"; setSpell("us"); } });
 
 // ----- change-file merge: how sweeps' change files reach the data files (the only copy of this code) -----
 var PEOPLE_FILE = "../people/people.json", VIEW_FILE = "../command centre/cc-view.json";
@@ -848,6 +883,7 @@ function setThemeChoice(t) {
 async function payloadStr() {
   const names = ["tasks.json", "schedule.json", "briefing.json", "money.json", "state.json", "app/config.json", "habits.json", PEOPLE_FILE, VIEW_FILE, PENDING_FILE];
   const v = await Promise.all(names.map(readJSON));
+  if (v[5] && typeof v[5].spelling === "string") setSpell(v[5].spelling);
   return JSON.stringify({ tasks: v[0], schedule: v[1], briefing: v[2], money: v[3], state: v[4], config: v[5], habits: v[6],
     people: v[7], view: v[8], senders: v[9], __theme: THEME, __sys: sysDark() ? "dark" : "light" });
 }

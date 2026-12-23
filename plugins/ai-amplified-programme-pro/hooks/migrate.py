@@ -1,35 +1,37 @@
 #!/usr/bin/env python3
 """
-AI Amplified Programme — one-time workspace migration.
+AI Amplified Programme: retire the workspace CLAUDE.md (0.14.0, programme format 2).
 
-Upgrades a v1 workspace (fat CLAUDE.md written once at install) to the v2 layout
-(thin pointer stub + plugin-provided behaviour + refresh-state.json). Designed to
-be called from the command-centre skill's Step 0 (and from setup) on every
-session; it is idempotent and a no-op once the workspace is at schema 2.
+From 0.14.0 the programme writes no CLAUDE.md. Its start file is
+AI-Amplified-Programme/AGENTS.md, and the Claude project's instructions point to it. The version
+check reads AI-Amplified-Programme/programme-version.json (format 2 and up), not the old
+`<!-- aiap-schema: N -->` marker in CLAUDE.md.
 
-Recognition is STRUCTURAL, not hash-based. A shipped CLAUDE.md has changed
-wording several times across the product's history, so an exact-hash allowlist
-falsely flags legitimate files as "customised". Instead we split the file into
-sections and check whether every section is a known programme heading:
+The setup skill runs this during "update my workspace" (format 1 to 2). It:
 
-  * All sections are programme content  -> collapse the whole file to the clean
-    stub (preserving identity), because we are replacing OUR scaffolding with
-    OUR stub. Status: "migrated".
-  * Some section is genuinely foreign (a heading we don't ship, with real
-    content) -> don't touch the prose. Move the refresh dates into
-    refresh-state.json, back up, and ask the user before trimming.
-    Status: "data-only".
+  * does nothing when the programme is already at format 2 or later, when there is no CLAUDE.md,
+    or when the CLAUDE.md isn't ours (no "AI Amplified Programme Workspace" heading): a CLAUDE.md
+    the client wrote themselves is never touched;
+  * always keeps the refresh dates that older CLAUDE.md files held in a table, by merging them
+    into context/refresh-state.json;
+  * when every section is programme scaffolding, moves CLAUDE.md into
+    AI-Amplified-Programme/archive/ (status "archived");
+  * when some section is the client's own (a heading we never shipped, with content), changes
+    nothing in CLAUDE.md and returns those sections (status "needs-choice"), so Claude can ask
+    the client, copy their own rules into my-customisations.md, and then run it again with
+    --archive-anyway.
 
-Either way the refresh dates (which live only in the old prose table) are
-preserved, and CLAUDE.md is always backed up before any write.
+Recognition is STRUCTURAL, not hash-based: the shipped CLAUDE.md wording changed many times, so
+we split the file into sections and check each heading against the headings we ever shipped.
 
-Never raises into the session: all failure paths return a status dict and leave
-the workspace untouched (beyond a backup).
+Moving is a rename inside the workspace (no delete). Never raises into the session: every
+failure returns a status dict and leaves the workspace as it was.
 
 Usage:
-    python migrate.py "<workspace-root>"          # perform migration
-    python migrate.py "<workspace-root>" --check  # report only, write nothing
-    python migrate.py --classify path/to/CLAUDE.md   # debug: show section verdicts
+    python migrate.py "<workspace-root>"                  # archive if clean, else report
+    python migrate.py "<workspace-root>" --check          # report only, write nothing
+    python migrate.py "<workspace-root>" --archive-anyway # archive even with the client's own sections
+    python migrate.py --classify path/to/CLAUDE.md        # debug: show section verdicts
 """
 
 from __future__ import annotations
@@ -38,12 +40,9 @@ import datetime as _dt
 import json
 import pathlib
 import re
-import shutil
 import sys
 
-SCHEMA_VERSION = 2
-SCHEMA_MARKER = f"<!-- aiap-schema: {SCHEMA_VERSION} -->"
-SCHEMA_MARKER_RE = re.compile(r"<!--\s*aiap-schema:\s*(\d+)\s*-->")
+FORMAT = 2  # programme format that no longer has a CLAUDE.md (programme-version.json)
 PROGRAMME_MARKER = "AI Amplified Programme Workspace"  # must appear or we don't touch the file
 
 # Default cadences (days) for seeding refresh-state.json rows.
@@ -176,75 +175,63 @@ def _build_refresh_state(existing: dict | None, parsed_dates: dict) -> dict:
     return state
 
 
-# --------------------------------------------------------------------------- #
-# the clean v2 stub
-# --------------------------------------------------------------------------- #
-def _full_stub(identity: dict) -> str:
-    name = identity.get("name") or "{{USER_NAME}}"
-    email = identity.get("email") or "{{USER_EMAIL}}"
-    return (
-        "# Claude Instructions\n\n"
-        "## AI Amplified Programme Workspace\n\n"
-        f"{SCHEMA_MARKER}\n\n"
-        f"- **Name**: {name}\n"
-        f"- **Email**: {email}\n\n"
-        "This is an AI Amplified Programme workspace. The programme's standing\n"
-        "instructions — file locations, voice and drafting rules, the refresh\n"
-        "schedule, and the command centre — are provided by the AI Amplified\n"
-        "Programme plugin and update when the plugin updates, so they are\n"
-        "deliberately not pasted here.\n\n"
-        "- At the start of every session, and before drafting any content, follow\n"
-        "  the AI Amplified Programme plugin's instructions. Get oriented by invoking\n"
-        "  the `command-centre` skill (say \"hello\" / \"where am I\" / \"open my command\n"
-        "  centre\"), which rebuilds the command centre and surfaces what's current.\n"
-        "- If those skills aren't available, the plugin isn't installed — open\n"
-        "  **Customize** in the sidebar, add the AI Amplified Programme plugin, then\n"
-        "  reload this session.\n"
-        "- Programme state (objectives, tasks, risks, refresh dates) lives in data\n"
-        "  files under `AI-Amplified-Programme/`, not in this file.\n"
-    )
+def _programme_format(ws: pathlib.Path) -> int | None:
+    """The format number in programme-version.json, or None when the file is missing or unreadable."""
+    try:
+        data = json.loads((ws / "AI-Amplified-Programme" / "programme-version.json").read_text(encoding="utf-8"))
+        return int(data.get("format"))
+    except Exception:
+        return None
+
+
+def _section_text(md: str, headings: list[str]) -> str:
+    """The client's own sections, verbatim, for copying into my-customisations.md."""
+    keep = []
+    for head, body in _split_sections(md):
+        if head is not None and head in headings:
+            keep.append(f"## {head}\n{body.rstrip()}")
+    return "\n\n".join(keep).strip()
 
 
 # --------------------------------------------------------------------------- #
 # main entry
 # --------------------------------------------------------------------------- #
-def migrate(workspace: str, check_only: bool = False) -> dict:
+def migrate(workspace: str, check_only: bool = False, archive_anyway: bool = False) -> dict:
     """Returns a status dict; never raises. status is one of:
-        noop | migrated | data-only | error
+        noop | would-archive | archived | needs-choice | error
     """
     ws = pathlib.Path(workspace)
     guidance_md = ws / "CLAUDE.md"
-    ctx_dir = ws / "AI-Amplified-Programme" / "context"
+    prog = ws / "AI-Amplified-Programme"
+    ctx_dir = prog / "context"
     refresh_path = ctx_dir / "refresh-state.json"
 
     try:
+        fmt = _programme_format(ws)
+        if fmt is not None and fmt >= FORMAT:
+            return {"status": "noop", "reason": f"programme format {fmt}"}
+
         if not guidance_md.exists():
             return {"status": "noop", "reason": "no CLAUDE.md"}
 
         md = guidance_md.read_text(encoding="utf-8")
+        if PROGRAMME_MARKER not in md and "AI Amplified Exec Programme Workspace" not in md:
+            return {"status": "noop", "reason": "CLAUDE.md is not an AI Amplified file; left alone"}
 
-        sm = SCHEMA_MARKER_RE.search(md)
-        if sm and int(sm.group(1)) >= SCHEMA_VERSION:
-            return {"status": "noop", "reason": f"already schema {SCHEMA_VERSION}"}
-
-        if PROGRAMME_MARKER not in md:
-            return {"status": "noop", "reason": "not an AI Amplified workspace file"}
-
-        # data that lives only in the old file
         parsed_dates = _parse_refresh_dates(md)
         identity = _parse_identity(md)
         foreign = _foreign_sections(md)
 
         if check_only:
             return {
-                "status": "would-migrate",
+                "status": "would-archive",
                 "clean": not foreign,
                 "foreign_sections": foreign,
                 "parsed_dates": parsed_dates,
                 "identity": identity,
             }
 
-        # refresh-state is safe to write in both branches
+        # refresh dates are safe to keep in every branch
         existing_state = None
         if refresh_path.exists():
             try:
@@ -255,38 +242,40 @@ def migrate(workspace: str, check_only: bool = False) -> dict:
         ctx_dir.mkdir(parents=True, exist_ok=True)
         refresh_path.write_text(json.dumps(new_state, indent=2) + "\n", encoding="utf-8")
 
-        # always back up before touching CLAUDE.md
-        ts = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-        backup = guidance_md.with_name(f"CLAUDE.md.bak-{ts}")
-        shutil.copy2(guidance_md, backup)
-
-        if foreign:
-            # genuinely foreign content — preserve prose, only dates moved
+        if foreign and not archive_anyway:
             return {
-                "status": "data-only",
-                "backup": str(backup),
+                "status": "needs-choice",
+                "identity": identity,
                 "refresh_state_written": str(refresh_path),
                 "foreign_sections": foreign,
+                "own_text": _section_text(md, foreign),
                 "message": (
-                    "Your CLAUDE.md has section(s) I don't recognise as programme "
-                    f"content ({', '.join(foreign)}), so I moved your refresh dates into "
-                    "refresh-state.json but left the file's text as-is rather than "
-                    f"overwrite something of yours. The original is backed up as "
-                    f"{backup.name}. Say the word and I'll trim the programme parts to the "
-                    "new stub and keep your own section(s)."
+                    "Your CLAUDE.md has your own section(s) as well as the programme's "
+                    f"({', '.join(foreign)}). From this version the programme doesn't use "
+                    "CLAUDE.md. I'd like to copy your own section(s) into "
+                    "AI-Amplified-Programme/my-customisations.md, so every update keeps them, and then "
+                    "move CLAUDE.md into the archive folder. Shall I?"
                 ),
             }
 
-        # pure programme content -> collapse the whole file to the clean stub
-        guidance_md.write_text(_full_stub(identity), encoding="utf-8")
+        archive = prog / "archive"
+        archive.mkdir(parents=True, exist_ok=True)
+        ts = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        dest = archive / f"CLAUDE-{ts}.md"
+        if dest.exists():
+            return {"status": "error", "reason": f"{dest} already exists"}
+        guidance_md.rename(dest)  # a rename inside the workspace: nothing is deleted
+        if guidance_md.exists() or not dest.exists():
+            return {"status": "error", "reason": "the move could not be confirmed"}
         return {
-            "status": "migrated",
-            "backup": str(backup),
+            "status": "archived",
+            "identity": identity,
+            "archived_to": str(dest),
             "refresh_state_written": str(refresh_path),
             "message": (
-                "Cleaned up your CLAUDE.md to the new pointer stub — the programme "
-                "instructions now live in (and update with) the plugin. Your refresh "
-                f"dates are preserved and the old file is backed up as {backup.name}."
+                "Your old CLAUDE.md is now in AI-Amplified-Programme/archive/"
+                f"{dest.name}. The programme starts from AGENTS.md from now on, and your "
+                "refresh dates are kept."
             ),
         }
 
@@ -311,5 +300,6 @@ if __name__ == "__main__":
         sys.exit(0)
 
     check = "--check" in args
+    anyway = "--archive-anyway" in args
     workspace = next(a for a in args if not a.startswith("--"))
-    print(json.dumps(migrate(workspace, check_only=check), indent=2))
+    print(json.dumps(migrate(workspace, check_only=check, archive_anyway=anyway), indent=2))

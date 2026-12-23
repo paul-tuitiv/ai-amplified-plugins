@@ -220,7 +220,7 @@ The preview includes: colour swatches with names and roles; typography samples i
 real fonts; approved background+text combinations; each signature element rendered live;
 sample buttons, cards, and tags; and a mini sample page combining everything.
 
-Save the HTML to `AI-Amplified-Programme/outputs/brand-preview.html` and share the link.
+Save the HTML to `Outputs/Marketing/brand-preview.html` (add or update its line in `Outputs/_index.md`) and show it to the user.
 Iterate until the user approves before saving the final brand-context.md.
 
 ### A9. Document ingestion (if documents provided)
@@ -444,7 +444,7 @@ typography, and colour."]
 
 *This document is a living reference. Update it after a rebrand, when adding new
 output channels, or at least every six months as part of a broader context refresh.
-The visual preview at AI-Amplified-Programme/outputs/brand-preview.html mirrors this profile
+The visual preview at Outputs/Marketing/brand-preview.html mirrors this profile
 when it was last captured.*
 ```
 
@@ -500,8 +500,8 @@ If the block already exists, update it in place. Do not store this anywhere else
 
 ## Step 4 — Present the output
 
-Once saved, present the file (and the brand-preview.html, if generated) using the
-`present_files` tool. Then say:
+Once saved, present the file (and the brand-preview.html, if generated) with this app's tool for showing a
+file, if it has one (otherwise give the paths as links). Then say:
 
 > "Your brand profile is ready. Any future skill that produces visual output — slides,
 > HTML pages, PDFs, social graphics — will reference this file to apply your brand. Open
@@ -555,6 +555,19 @@ answer's no, the rules are too soft — push for sharper, more specific ones.
 
 ---
 
+## Before you save (0.14.0): size, history and the client's rules
+
+- **About two pages.** Keep the context file to about two pages (roughly 1,000 words, the
+  `<!-- command-centre -->` block not counted). If the capture runs longer, keep what changes decisions
+  and drafts, merge repeats, and move the rest to `AI-Amplified-Programme/archive/context/<file>-<YYYY-MM-DD>.md`.
+  Tell the leader in one line what moved.
+- **Keep the old version.** When this skill rewrites an existing file (an update session), copy the
+  current file to `AI-Amplified-Programme/archive/context/<file>-<YYYY-MM-DD>.md` first.
+- **Their rules win.** Follow anything in `AI-Amplified-Programme/my-customisations.md` that applies to
+  this file or skill, and write in the language and spelling in `context/my-preferences.md`.
+- **Corrections.** If the leader corrects how you've described them during the interview and it's a
+  lasting lesson ("never call it a turnaround"), offer once to add it to `context/corrections.md`.
+
 ## Finalise — run on success
 
 Once the context file is written (and any command-centre block at its top updated):
@@ -566,7 +579,7 @@ Once the context file is written (and any command-centre block at its top update
    ```
 
 2. **Rebuild the command centre** so the new context shows immediately, then
-   surface it with `mcp__cowork__present_files`. Don't narrate the rebuild:
+   show it to the user the same way (the app's tool for showing a file, or the path). Don't narrate the rebuild:
 
    ```bash
    python "<plugin-root>/skills/command-centre/scripts/build_command_centre.py" "<workspace-root>"
