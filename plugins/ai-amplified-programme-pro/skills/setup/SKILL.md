@@ -477,12 +477,15 @@ Build the folder list from 4d's report (`name` and `status` of each folder) and 
 ```bash
 python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme Setup/ai-amplified-setup-complete.html" \
   --phase complete --name "<first name>" --spelling <uk|us> \
-  --folders-json '<JSON>' --guidance-status <created|updated|exists> --terms-status <stamped|exists>
+  --folders-json '<JSON>' --guidance-status <created|updated|exists> --terms-status <stamped|exists> \
+  [--hyper-task <running|not-started|elsewhere|cc>]   # Pro only, as Step 11 checked it
 ```
 
 `--guidance-status` is AGENTS.md's status from the report. Use this filename, never the welcome
 page's: a reused name can show the old page. Show it (see "Showing a page"); its short in-chat version
-lists what's in place and ends with "When you have about 20 minutes, say **capture my voice**: have 10 to
+lists what's in place, on Pro gives Hyper Task's **true** state with the same words as the page
+(running; not started yet, with how to start it; kept on your other workspace; or Command Centre only),
+never "running" unless Step 11 saw it start, and ends with "When you have about 20 minutes, say **capture my voice**: have 10 to
 15 things you've written to hand, or let me read your recent sent emails." This page is the end of
 setup: after it, give the project text (Step 9) and stop. Don't offer or start anything else.
 
@@ -565,6 +568,29 @@ app on the form or the rail card (`rail = yes`) and there's no `hyper-task/` fol
   or the first "hello") sets up the sweeps. Go straight on.
 - Update, Hyper Task exists: run the hyper-task-setup **Update** steps; they keep the client's settings
   and `my-customisations.md`.
+
+**Get it running before the completion page (0.14.5).** With the app, hyper-task-setup ends with the
+app installed and started. Give the client one clear step, all on one screen, not spread over messages:
+
+> **Start Hyper Task:** open the link in the Claude desktop app → **Install as app** → open **Hyper Task**
+> → **Allow access** → choose your `AI-Amplified-Programme` folder → press **Allow and start Hyper Task**.
+> Tell me when the rail appears on the edge of your screen.
+
+Then **check, don't assume**: read the end of `AI-Amplified-Programme/hyper-task/app/hypertask.log` for a
+fresh `artifact <version>: startup: starting …` line naming this workspace's folder. Set `hyper_task` for
+Step 7:
+
+| What you find | `--hyper-task` |
+| --- | --- |
+| A fresh startup line for this folder | `running` |
+| No fresh line yet (not installed, not opened, a permission stuck) | `not-started` |
+| The client chose "Keep it where it is" (the app serves another workspace) | `elsewhere` |
+| Command Centre only (`rail = no`) | `cc` |
+
+If it isn't running, offer once to work through it with them (hyper-task-setup's troubleshooting), with
+"Finish setup now, start it later" as the other option. A missing admin setting (full access off for the
+organisation) can't be fixed in setup, so never keep them in setup for it: finish with `not-started`,
+and the completion page tells them how to start it.
 
 Hyper Task setup stays in this workspace folder (see "Stay in this workspace"). When it's done, come
 back here for the completion page. Never go on into voice capture or any other capture skill.

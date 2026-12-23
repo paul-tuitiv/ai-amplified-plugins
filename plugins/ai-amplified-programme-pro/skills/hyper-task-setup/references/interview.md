@@ -13,8 +13,9 @@ and the **Approved senders** step, which reading mail needs. For Block 2, sugges
 programme's context files (or "Work" and "Home") in one card; skip the inbox scan. Skip Blocks 3 to 5:
 use `my-voice.md` if it exists, otherwise a plain, polite draft voice; the default sweep times and bills
 on; the brand from `brand-context.md` or the Tuitiv look. Tell them in one line: "Say 'change my Hyper
-Task areas' or 'tune my drafts' any time." Then publish, install and the sweep as usual, and hand back
-to setup for the completion page.
+Task areas' or 'tune my drafts' any time." Then publish, install and start (one step on one screen; check `app/hypertask.log` for the startup
+line), the sweep as usual, and hand back to setup with the app's state (running, not started, or kept on
+another workspace) for the completion page. If the client wants to start it later, let them.
 
 ## Block 0. Is this for you?
 Explain in three lines:

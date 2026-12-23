@@ -474,7 +474,7 @@ def get_welcome_html(name="there"):
 
 # ---------- COMPLETE PHASE ----------
 
-def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped"):
+def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none"):
     first_name = name.split()[0] if name else "there"
     try:
         folders = json.loads(folders_json)
@@ -530,14 +530,22 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
     terms_label = "Already in place" if terms_status == "exists" else "Stamped with your name"
     terms_class = "muted" if terms_status == "exists" else "accent"
     terms_symbol = "&#10003;" if terms_status == "exists" else "&#43;"
+    # Hyper Task: say only what is true (0.14.5). setup passes what it checked in app/hypertask.log.
+    hyper_text = {
+        "running": ("Running now", "accent", "The rail is on the edge of your screen. Say \"hello\" or click its dashboard icon to see your tasks. To fine-tune your areas or how drafts sound, just tell me."),
+        "not-started": ("Not started yet", "warn", "To start it: open <b>Hyper Task</b> from your Dock or Applications (Windows: the Start menu), choose your <code>AI-Amplified-Programme</code> folder and press <b>Allow and start Hyper Task</b>. Not installed yet, or stuck on a permission? Say \"set up Hyper Task\" and I'll take you through it."),
+        "elsewhere": ("Kept on your other workspace", "muted", "Hyper Task is already running for another workspace on this computer, and you chose to keep it there. Say \"set up Hyper Task\" if you want it for this one."),
+        "cc": ("Command Centre only", "muted", "No app to install. Say \"hello\" to see your tasks. Say \"set up Hyper Task\" when you want the daily email and calendar checks, or \"add the rail\" for the app."),
+    }.get(hyper_task) if IS_PRO else None
     hyper_html = ""
-    if IS_PRO:
-        hyper_html = """
+    if hyper_text:
+        label, cls, desc = hyper_text
+        hyper_html = f"""
   <div class="section">
     <div class="section-title">Hyper Task</div>
     <div class="skill-row">
-      <div class="skill-row-header"><span class="skill-name">Your tasks, email and calendar</span><code class="skill-cmd">"hello"</code></div>
-      <div class="skill-desc">Say "hello" to see your tasks. With the app, it's running now; to fine-tune your areas or how drafts sound, just tell me. With Command Centre only, say "set up Hyper Task" when you want the daily email and calendar checks.</div>
+      <div class="skill-row-header"><span class="skill-name">Your tasks, email and calendar</span><span class="ht-state ht-{cls}">{label}</span></div>
+      <div class="skill-desc">{desc}</div>
     </div>
   </div>"""
     capture_skills = [
@@ -722,6 +730,8 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
   }}
   .row-status {{ font-size: 13px; color: var(--brand-text-dim); white-space: nowrap; }}
 
+  .ht-state {{ font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }}
+  .ht-accent {{ color: #4ade80; }} .ht-warn {{ color: #fbbf24; }} .ht-muted {{ color: #94a3b8; }}
   /* ----- Section divider for next-steps ----- */
   .next-heading {{
     margin: 0 0 18px;
@@ -886,6 +896,8 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
 
   </div>
 
+{hyper_html}
+
   <div class="next-heading">Your last step today</div>
 
   <div class="section">
@@ -903,7 +915,6 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
       <div class="skill-desc">Start here when you have about 20 minutes: it shapes everything Claude writes for you. Have 10 to 15 things you've written to hand (emails, posts, a talk), or let me read your recent sent emails if your email is connected.</div>
     </div>
   </div>
-{hyper_html}
 
   <div class="next-heading">And later</div>
 
@@ -935,13 +946,15 @@ def main():
     parser.add_argument("--guidance-status", default="created", choices=["created", "updated", "appended", "exists"])
     parser.add_argument("--spelling", default="uk", choices=["uk", "us"])
     parser.add_argument("--terms-status", default="stamped", choices=["stamped", "exists"])
+    parser.add_argument("--hyper-task", default="none", choices=["running", "not-started", "elsewhere", "cc", "none"],
+                        help="Pro: Hyper Task's true state, as setup checked it (none: leave the section out)")
 
     args = parser.parse_args()
 
     if args.phase == "welcome":
         html = get_welcome_html(args.name)
     else:
-        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status)
+        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task)
 
     if args.spelling == "us":
         d = datetime.now()
