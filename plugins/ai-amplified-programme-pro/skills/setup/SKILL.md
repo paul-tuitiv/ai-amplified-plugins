@@ -399,8 +399,14 @@ computer if they've stopped using it, so two computers don't sweep the same inbo
 
 ### Step 9: The Claude project (the one way in)
 
-There is no documented way for a plugin to create a project, so give the client these three steps on
-screen, after the completion page (skip on `repair` if they already have the project):
+**Already in a project?** If this conversation is already inside a Claude project (the app shows a
+project, has project instructions or project files, or the client set up from one), don't tell them to
+create another. Say: "Add this to your project's instructions so every chat here starts from your
+programme", give the text below, and, if the project doesn't have the whole workspace folder, say how to
+add it. If you have a tool that sets project instructions, offer to add the text yourself (one card).
+
+Otherwise there is no documented way for a plugin to create a project, so give the client these three
+steps on screen, after the completion page (skip on `repair` if they already have the project):
 
 > **Last step: make this your AI Amplified project**
 > 1. In Claude, open **Projects**, create a project called "AI Amplified" (or your business name),
