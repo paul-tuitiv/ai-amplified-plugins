@@ -169,8 +169,8 @@ stop setup because a page couldn't be shown, but don't skip trying either.
   Programme Setup/                  ← welcome and completion pages, the stamped Terms
 ```
 
-There is no `CLAUDE.md` from 0.14.0. The Claude project's instructions point to AGENTS.md
-(Step 9), and that is the one way in.
+There is no `CLAUDE.md` from 0.14.0. The plugin's start note points Claude to AGENTS.md in every chat,
+with the project's instructions as a backup (Step 9).
 
 ## Procedure
 
@@ -464,7 +464,8 @@ Setup ends at the completion page, so everything still to do comes first. After 
 1. **Hyper Task (Pro, only when the client chose it and there's no `hyper-task/` yet):** Step 11.
 2. **Returning on a new computer:** Step 8.
 3. **The monthly context review:** Step 10 (one card).
-4. **The completion page:** Step 7, with the project text (Step 9) on it. Then stop.
+4. **The project:** Step 9 (one yes or no at most).
+5. **The completion page:** Step 7. Then stop.
 
 Core and Command Centre only go straight from Step 6 to Step 10 and then the completion page. Setup never
 starts voice capture or asks for writing samples or emails: the completion page invites the client to
@@ -479,6 +480,7 @@ python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme S
   --phase complete --name "<first name>" --spelling <uk|us> \
   --folders-json '<JSON>' --guidance-status <created|updated|exists> --terms-status <stamped|exists> \
   [--hyper-task <running|not-started|elsewhere|cc>]   # Pro only, as Step 11 checked it
+  --project <auto|set|paste> [--folder-attached]       # Step 9; work it out before this page
 ```
 
 `--guidance-status` is AGENTS.md's status from the report. Use this filename, never the welcome
@@ -487,7 +489,7 @@ lists what's in place, on Pro gives Hyper Task's **true** state with the same wo
 (running; not started yet, with how to start it; kept on your other workspace; or Command Centre only),
 never "running" unless Step 11 saw it start, and ends with "When you have about 20 minutes, say **capture my voice**: have 10 to
 15 things you've written to hand, or let me read your recent sent emails." This page is the end of
-setup: after it, give the project text (Step 9) and stop. Don't offer or start anything else.
+setup: after it, stop (with `--project paste`, give Step 9's steps first). Don't offer or start anything else.
 
 ---
 
@@ -510,14 +512,29 @@ computer if they've stopped using it, so two computers don't sweep the same inbo
 
 ### Step 9: The Claude project (the one way in)
 
-**Already in a project?** If this conversation is already inside a Claude project (the app shows a
-project, has project instructions or project files, or the client set up from one), don't tell them to
-create another. Say: "Add this to your project's instructions so every chat here starts from your
-programme", give the text below, and, if the project doesn't have the whole workspace folder, say how to
-add it. If you have a tool that sets project instructions, offer to add the text yourself (one card).
+**The plugin does this itself (0.14.6).** The plugin has a start note (a SessionStart hook in
+`.claude-plugin/plugin.json`, fixed text, no script) that tells Claude at the start of every chat to read
+`AI-Amplified-Programme/AGENTS.md` when a connected folder holds it, silently. So the client doesn't have
+to paste anything for Claude to find their programme. Work out `--project` for Step 7 in this order:
 
-Otherwise there is no documented way for a plugin to create a project, so give the client these three
-steps on screen, after the completion page (skip on `repair` if they already have the project):
+1. **A tool that sets the project's instructions** (in this app, or in a project thread through the main
+   chat's Claude, who may have it when the thread doesn't: ask it with the text below). Ask one yes or
+   no: "Shall I add your programme to this project's instructions, so every chat here starts from it?"
+   On yes, **add** the text below to what's there (never replace their own instructions) and confirm
+   it's saved: `--project set`.
+2. **Otherwise, if you can see the AI Amplified start note in your own context at the start of this
+   chat** (it begins "AI Amplified start note"), the hook works here: `--project auto`. Say nothing
+   about pasting.
+3. **Neither:** `--project paste`, and give the steps below. This is the last resort.
+
+**The folder.** Pass `--folder-attached` when the workspace folder is already the project's own folder
+for later chats too (for example `list_devices` shows it, or a folder above it, as approved or default
+for the project; in a project these approvals last across chats). Otherwise the page and the steps say
+to add the whole workspace folder to the project.
+
+**Not in a project at all**, with `--project paste`: there's no documented way for a plugin to create a
+project, so give these three steps on screen, after the completion page (skip on `repair` if they
+already have the project):
 
 > **Last step: make this your AI Amplified project**
 > 1. In Claude, open **Projects**, create a project called "AI Amplified" (or your business name),
@@ -532,8 +549,9 @@ The text to paste, exactly (it's the same for UK and US clients; the spelling is
 This project's folder holds my AI Amplified programme (AI-Amplified-Programme) and everything made for me (Outputs). At the start of every conversation, read AI-Amplified-Programme/AGENTS.md and follow it. My context files in AI-Amplified-Programme/context/ are the source of truth about me and my work. Only change a context file when I ask you to remember something, or when I agree to your offer, and tell me what changed. Save every file you make into the right Outputs/ subfolder and add a line for it to Outputs/_index.md.
 ```
 
-On an update, say in one line that their project instructions need this new text (it replaces the
-older instructions, which pointed at CLAUDE.md), and that the project should have the whole workspace
+On an update, their old project instructions point at CLAUDE.md, which is now in `archive/`. With
+option 1, replace only that old AI Amplified text (with their yes). Otherwise tell them in one line to
+delete it from the project's instructions; with `--project paste`, the new text goes in its place. Also say the project should have the whole workspace
 folder, not just the programme folder. If the client kept outputs in the old folder (4c step 3), tell
 them the index is in `AI-Amplified-Programme/outputs/_index.md` until they move.
 

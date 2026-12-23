@@ -131,7 +131,7 @@ def get_welcome_html(name="there"):
     nxt = []
     if IS_PRO:
         nxt.append(("Hyper Task", "If you chose the app: your tasks, with email and calendar checks that find what needs doing, on a rail at the edge of your screen. A few quick questions, then it's running."))
-    nxt.append(("Your Claude project", "Add the instructions I'll give you to your Claude project, so every chat starts from your programme."))
+    nxt.append(("Your Claude project", "Every new chat with your folder connected starts from your programme. Where I can, I'll also add it to your project's instructions for you."))
     nxt.append(("Your voice, when you have time", "Not today. When you have about 20 minutes, say \"capture my voice\" and have 10 to 15 things you've written to hand."))
     now_steps = "".join(_step(i + 1, t, d) for i, (t, d) in enumerate(now))
     next_steps = "".join(_step(len(now) + i + 1, t, d, "muted", False) for i, (t, d) in enumerate(nxt))
@@ -474,7 +474,7 @@ def get_welcome_html(name="there"):
 
 # ---------- COMPLETE PHASE ----------
 
-def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none"):
+def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none", project="paste", folder_attached=False):
     first_name = name.split()[0] if name else "there"
     try:
         folders = json.loads(folders_json)
@@ -567,7 +567,30 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
           <div class="skill-desc">{s['desc']}</div>
         </div>"""
 
-    project_text = PROJECT_TEXT
+    # The Claude project (0.14.6): the plugin's start note points Claude to AGENTS.md by itself, so the
+    # paste box is only the last resort.
+    folder_line = "" if folder_attached else " Add your whole workspace folder to the project too."
+    if project == "set":
+        project_html = """
+  <div class="section">
+    <div class="section-title">Your Claude project</div>
+    <div class="skill-desc">Done: I've added your programme to this project's instructions, so every chat here starts from it.""" + folder_line + """</div>
+  </div>"""
+    elif project == "auto":
+        project_html = """
+  <div class="section">
+    <div class="section-title">Your Claude project</div>
+    <div class="skill-desc">Nothing to do: every new chat with your folder connected reads your start file, <code>AGENTS.md</code>, by itself.""" + folder_line + """</div>
+  </div>"""
+    else:
+        project_html = f"""
+  <div class="next-heading">Your last step today</div>
+
+  <div class="section">
+    <div class="section-title">Your Claude project</div>
+    <div class="skill-desc">Paste this into your Claude project's instructions, so every chat starts from your programme.{folder_line}</div>
+    <div class="paste">{PROJECT_TEXT}</div>
+  </div>"""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -898,13 +921,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
 
 {hyper_html}
 
-  <div class="next-heading">Your last step today</div>
-
-  <div class="section">
-    <div class="section-title">Your Claude project</div>
-    <div class="skill-desc">Paste this into your Claude project's instructions, so every chat starts from your programme. Add your whole workspace folder to the project too.</div>
-    <div class="paste">{project_text}</div>
-  </div>
+{project_html}
 
   <div class="next-heading">When you have time</div>
 
@@ -948,13 +965,16 @@ def main():
     parser.add_argument("--terms-status", default="stamped", choices=["stamped", "exists"])
     parser.add_argument("--hyper-task", default="none", choices=["running", "not-started", "elsewhere", "cc", "none"],
                         help="Pro: Hyper Task's true state, as setup checked it (none: leave the section out)")
+    parser.add_argument("--project", default="paste", choices=["auto", "set", "paste"],
+                        help="auto: the start note works; set: setup added the project instructions; paste: show the text to paste")
+    parser.add_argument("--folder-attached", action="store_true", help="the workspace folder is already the project's folder")
 
     args = parser.parse_args()
 
     if args.phase == "welcome":
         html = get_welcome_html(args.name)
     else:
-        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task)
+        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task, args.project, args.folder_attached)
 
     if args.spelling == "us":
         d = datetime.now()
