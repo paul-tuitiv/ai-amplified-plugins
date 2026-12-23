@@ -22,6 +22,11 @@ Use a choice card (the `AskUserQuestion` tool, a decision card, or whatever choi
 offers) for every question in this skill. Keep labels short (1 to 5 words), use the description for the
 trade-off, and ask one question at a time. If there's no choice tool, ask in plain words and wait.
 
+**One form, where the app can draw it (0.14.3).** On a new install, when this app can draw an inline
+HTML widget in the conversation (a "show widget" tool or similar), ask setup's questions together on one
+panel instead of one card at a time. See **"The setup form"** below. The cards in this skill are the
+fallback for any app that can't draw it, and for every question the form doesn't hold.
+
 **Never answer a setup question for the client.** Not the language, not the rail, not their name. If
 another Claude is running setup on the client's behalf (for example in a project where a coordinator
 passes questions on), it must pass each question to the client and wait; a guess, or "I've gone with UK
@@ -33,7 +38,8 @@ first, in one line the client will see: "Open the 'Set up AI Amplified' thread a
 the pages and the folder prompt appear in it."
 
 **The page comes before the questions.** After the language card, the client sees the welcome page
-before anything else is asked (Step 1b). Questions that need the computer or a folder (which computer,
+before anything else is asked (Step 1b). With the setup form, the form comes first (it holds the
+licence note), and the welcome page follows straight after its answers. Questions that need the computer or a folder (which computer,
 which folder, folder access) may come first only because nothing can be written without them; keep
 them to one line each.
 
@@ -45,6 +51,8 @@ one, you may say so in one line; don't act on it.
 **Setup stops only for these.** Everything else runs straight through without asking "shall I
 continue?":
 
+0. The setup form, where the app can draw it: one stop in place of 1, 2, 3, 4 and 6 for a new
+   install (then only the Allow prompt is left).
 1. The language card (Step 1), then the welcome page goes on screen (Step 1b).
 2. The update card, when an older programme is found (Step 2), or "used AI Amplified before?" when
    nothing is found (Step 2).
@@ -62,6 +70,36 @@ part of the update card's steps; they are the client's data, so they always get 
 > all), and it gave the client a moment to see what would be written before anything was. The language
 > card now comes first and gives that same moment, and the page is shown with whatever tool the app has,
 > so the pause only added a step. Don't put it back.
+
+## The setup form
+
+Used once, on a new install (Step 0 found no programme, and 0c's name-only look found none on this
+computer), in place of the separate cards for language (Step 1), "used it before?" (Step 2), the folder
+(0c), the rail (Step 3, Pro) and the licence name (Step 5). Print it with:
+
+```bash
+python3 "<plugin-root>/skills/setup/scripts/setup_form.py" --json \
+  --spelling <ask|uk|us> --name "<full name from the profile, or empty>" \
+  --folder <ask|skip> --folder-name "<project name, or AI Amplified>" [--cloud Dropbox] --rail <ask|skip>
+```
+
+and draw its `widget_code` with the app's widget tool. Ask only what isn't known: `--spelling ask`
+unless `my-preferences.md` has it; `--folder ask` only when no folder is connected; `--cloud` only when
+that cloud folder exists (0c); `--rail ask` only on Pro with no `hyper_task.rail`. Pre-fill the name only
+with a **full** name from the profile, never a first name on its own; the form refuses a single word. Put
+one line with it: "Fill this in, press **Start setup**, then press **Send** in the message box."
+
+The client's reply is one line, for example `Setup answers: English UK; licence name Jo Bloggs; folder
+Documents/AI Amplified; Hyper Task app.` Treat each part as the answer to that card: `English UK|US` is
+`spelling`; `licence name` is the name for Step 5; `folder <place>/<name>` is 0c's choice (then the one
+Allow prompt on the place, as 0c says), `folder I already have a programme` is Step 2's "Yes, I have a
+programme"; `Hyper Task app` is `rail = yes`, `Command Centre only` is `rail = no`. A folder answer means
+"No, I'm new" for Step 2, so don't ask it again. Then show the welcome page (Step 1b) and run straight on.
+
+Why the Send step: in a Claude project the form's button puts the line in the client's message box but
+doesn't send it (tested 23 December 2026), so the form says "press Send" and also shows the line with a
+Copy button. Don't claim it was sent until the line arrives. If it doesn't arrive and the client is
+stuck, fall back to the cards.
 
 ## Editions
 
@@ -537,6 +575,7 @@ Setup ends by starting the programme, not with a list of suggestions.
 
 ## Script reference
 
+- `scripts/setup_form.py`: the one-panel setup form for apps that draw inline widgets (prints only).
 - `scripts/welcome.py`: the welcome and completion pages (`--spelling us` for US spelling).
 - `scripts/workspace_files.py`: the folders and starter files, format 2 (create-only).
 - `assets/templates/`: AGENTS.md and the starter files that `workspace_files.py` writes.
