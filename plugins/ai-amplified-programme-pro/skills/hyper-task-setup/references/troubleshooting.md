@@ -1,7 +1,7 @@
 # Troubleshooting
 
 From 0.13.0 Hyper Task is one installed Claude app (D32). Its log is `app/hypertask.log`; every line is
-tagged with the app version (`artifact 0.3.1: …`). Its setup screen (menu bar or tray icon → Settings…)
+tagged with the app version (`artifact 0.3.1: …`). Its setup screen (with the app running: the Hyper Task icon in the menu bar at the top right of the Mac screen, or the tray by the Windows clock → Settings…)
 shows each permission, the folder and whether the earlier app is still running.
 
 ## The app

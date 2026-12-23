@@ -93,6 +93,7 @@ html.dash #dclose{display:grid}
     <p class="small mute">The folder called AI-Amplified-Programme, with hyper-task inside it. Choosing the folder it sits in works too.</p>
     <div class="row"><button id="choose">Choose folder…</button><button class="ghost" id="find">Find it for me</button></div>
     <div class="row" style="margin-top:10px"><input id="folder" placeholder="Or type the path, e.g. ~/Documents/AI-Amplified-Programme" aria-label="Programme folder"></div>
+    <p class="small mute" id="current" style="margin-top:6px" hidden></p>
     <p class="small mute" id="found" style="margin-top:6px"></p>
     <h2>3. The earlier Hyper Task app</h2>
     <div class="card"><div class="kv"><span>Earlier app (rail and dashboard)</span><span class="st" id="oldst">not checked</span></div></div>
@@ -131,7 +132,7 @@ html.dash #dclose{display:grid}
 
 <script type="module">
 {
-const VERSION = "artifact 0.3.2";
+const VERSION = "artifact 0.3.3";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -144,6 +145,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const desktop = await claude.use("desktop");
 $("ver").textContent = "Hyper Task " + VERSION;
 $("folder").value = LS.get("folder") || "";
+function showCurrent() {                               // a remembered folder is the one in use now, not an example
+  const f = LS.get("folder"), c = $("current"); if (!c) return;
+  c.hidden = !f; c.textContent = f ? "Hyper Task uses this folder now. Choose another to switch it." : "";
+}
+showCurrent();
 
 
 function drawTray() {                                  // the menu bar icon: a little rail capsule with three dots

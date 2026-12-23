@@ -27,6 +27,30 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from spelling import to_us  # noqa: E402
 from datetime import datetime
 
+# ---------- edition ----------
+
+PLUGIN_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+IS_PRO = os.path.isdir(os.path.join(PLUGIN_ROOT, "skills", "hyper-task"))
+
+PROJECT_TEXT = ("This project's folder holds my AI Amplified programme (AI-Amplified-Programme) and everything made "
+                "for me (Outputs). At the start of every conversation, read AI-Amplified-Programme/AGENTS.md and "
+                "follow it. My context files in AI-Amplified-Programme/context/ are the source of truth about me and "
+                "my work. Only change a context file when I ask you to remember something, or when I agree to your "
+                "offer, and tell me what changed. Save every file you make into the right Outputs/ subfolder and add "
+                "a line for it to Outputs/_index.md.")
+
+
+def _step(num, title, text, cls="active", dots=True):
+    d = '<span class="dots"><span>.</span><span>.</span><span>.</span></span>' if dots else ""
+    return f"""
+    <div class="step {cls}">
+      <div class="step-num">{num}</div>
+      <div>
+        <h3>{title}{d}</h3>
+        <p>{text}</p>
+      </div>
+    </div>"""
+
 # ---------- brand assets ----------
 
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
@@ -98,6 +122,18 @@ FONTS_LINK = (
 
 def get_welcome_html(name="there"):
     first_name = name.split()[0] if name else "there"
+    now = [
+        ("Your workspace", "Your programme folder, <code>AI-Amplified-Programme</code>, for what Claude knows about you, and an <code>Outputs</code> folder beside it for everything Claude makes for you, filed by category with an index."),
+        ("Your start file", "<code>AGENTS.md</code>, the file Claude (or any AI you use) reads first: where your files are, your language, and how to work with you. Your own lasting rules go in <code>my-customisations.md</code>, and no update ever overwrites them."),
+        ("Your starter context", "Your preferences (including UK or US English), a corrections list for lessons like \"don't phrase it like that\", and a place for approved examples of your work." + (" Plus your Idea Brain, for ideas in your own words." if IS_PRO else "")),
+        ("Your licence and Command Centre", "The licence terms, stamped with your name, and your Command Centre: today, your tasks, people and strategy in one view. Say \"hello\" to open it."),
+    ]
+    nxt = [("Your voice", "We start with how you write and speak, because it shapes everything Claude drafts for you. Have 10 to 15 things you've written to hand: emails, posts, a talk.")]
+    if IS_PRO:
+        nxt.append(("Hyper Task", "Your tasks, with email and calendar checks that find what needs doing. Either the rail on the edge of your screen with the Command Centre sliding out of it, or the Command Centre in chat."))
+    nxt.append(("Your Claude project", "Add the instructions I'll give you to your Claude project, so every chat starts from your programme."))
+    now_steps = "".join(_step(i + 1, t, d) for i, (t, d) in enumerate(now))
+    next_steps = "".join(_step(len(now) + i + 1, t, d, "muted", False) for i, (t, d) in enumerate(nxt))
     logos = _logos()
     wordmark_src = logos["wordmark"]
     favicon_src = logos["favicon"]
@@ -113,7 +149,8 @@ def get_welcome_html(name="there"):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Amplified Welcome — tuitiv</title>
+<title>AI Amplified Welcome · tuitiv</title>
+<meta name="claude:search" content="The AI Amplified Programme welcome page, shown while setup runs. It lists what is being set up now and what comes straight after, with the licence terms note. Dark page with numbered steps.">
 {FONTS_LINK}
 <style>
 {BRAND_CSS}
@@ -395,15 +432,15 @@ def get_welcome_html(name="there"):
   <div class="brand-header-inner">
     <div class="brand-header-row">
       <div class="brand-mark">{wordmark_html}</div>
-      <div class="brand-meta">Setup · Step 1 of 4</div>
+      <div class="brand-meta">Setup in progress</div>
     </div>
     <div class="brand-title-row">
       <h1 class="brand-title">AI Amplified <span class="editorial">Welcome</span></h1>
       <div class="brand-stats">
-        <span class="hdr-stat hdr-stat-active">Setup in progress</span>
+        <span class="hdr-stat hdr-stat-active">Setting up now</span>
       </div>
     </div>
-    <p class="brand-tagline">Hello, {first_name}. We're about to build your leadership command centre — a workspace where Claude knows your context, your voice, and your priorities, and produces work that sounds like you.</p>
+    <p class="brand-tagline">Hello, {first_name}. I'm setting up your AI Amplified Programme: one workspace where Claude knows your context, your voice and your priorities, so the work it does for you sounds like you.</p>
   </div>
   <div class="brand-gradient-bar"></div>
 </div>
@@ -413,55 +450,21 @@ def get_welcome_html(name="there"):
   <div class="terms-bubble">
     <div class="terms-icon">!</div>
     <div class="terms-text">
-      <strong>Licence terms.</strong> This plugin is licensed for single use. Full terms are in <code>Programme Setup/Tuitiv-AI-Amplified-Plugin-Terms.md</code> in your project folder. Using the platform means you accept those terms.
+      <strong>Licence terms.</strong> This programme is licensed to you for your own use. I'm stamping the full terms with your name and today's date in <code>Programme Setup/Tuitiv-AI-Amplified-Plugin-Terms.md</code>. Using the programme means you accept them.
     </div>
   </div>
 
+  <div class="next-heading">Happening now</div>
   <div class="steps">
-
-    <div class="step active">
-      <div class="step-num">1</div>
-      <div>
-        <h3>Creating your workspace<span class="dots"><span>.</span><span>.</span><span>.</span></span></h3>
-        <p>Setting up your programme folder for your context files, and an <code>Outputs</code> folder beside it for everything Claude makes for you.</p>
-      </div>
-    </div>
-
-    <div class="step active">
-      <div class="step-num">2</div>
-      <div>
-        <h3>Writing your start file<span class="dots"><span>.</span><span>.</span><span>.</span></span></h3>
-        <p>Writing <code>AGENTS.md</code>, the file Claude (or any AI you use) reads first: where your files are, your language and how to work with you.</p>
-      </div>
-    </div>
-
+{now_steps}
   </div>
 
-  <div class="next-heading">When setup is complete, you will need to:</div>
-
+  <div class="next-heading">Straight after setup</div>
   <div class="steps">
-
-    <div class="step muted">
-      <div class="step-num">3</div>
-      <div>
-        <h3>Capture your context</h3>
-        <p>Run capture skills to build your voice profile, role definition, business context, brand, and objectives. These shape everything that gets produced for you.</p>
-      </div>
-    </div>
-
-    <div class="step muted">
-      <div class="step-num">4</div>
-      <div>
-        <h3>Put the skills to work</h3>
-        <p>Brainstorm, prepare for board meetings, draft communications, run strategic reviews — all grounded in your context and your voice.</p>
-      </div>
-    </div>
-
+{next_steps}
   </div>
 
-  <div class="footer">
-    Steps <span style="color: var(--brand-text-muted);">1</span> &amp; <span style="color: var(--brand-text-muted);">2</span> happen now. Steps <span style="color: var(--brand-text-muted);">3</span> &amp; <span style="color: var(--brand-text-muted);">4</span> are yours to run when you're ready.
-  </div>
+  <div class="footer">Nothing you already have is overwritten. Anything replaced is kept in the archive folder.</div>
 
 </div>
 </body>
@@ -470,7 +473,7 @@ def get_welcome_html(name="there"):
 
 # ---------- COMPLETE PHASE ----------
 
-def get_complete_html(name="there", folders_json="[]", guidance_status="created"):
+def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped"):
     first_name = name.split()[0] if name else "there"
     try:
         folders = json.loads(folders_json)
@@ -523,13 +526,25 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
         guidance_label = "Created new file"
         guidance_class = "accent"
 
+    terms_label = "Already in place" if terms_status == "exists" else "Stamped with your name"
+    terms_class = "muted" if terms_status == "exists" else "accent"
+    terms_symbol = "&#10003;" if terms_status == "exists" else "&#43;"
+    hyper_html = ""
+    if IS_PRO:
+        hyper_html = """
+  <div class="section">
+    <div class="section-title">Then Hyper Task</div>
+    <div class="skill-row">
+      <div class="skill-row-header"><span class="skill-name">Your tasks, email and calendar</span><code class="skill-cmd">"set up Hyper Task"</code></div>
+      <div class="skill-desc">I'll go on to this after your voice. It sets up your tasks and the daily email and calendar checks, with the rail app or the Command Centre in chat, whichever you chose.</div>
+    </div>
+  </div>"""
     capture_skills = [
-        {"name": "Voice Capture", "cmd": "capture my voice", "desc": "How you write, speak, and frame decisions."},
         {"name": "Role Capture", "cmd": "capture my role", "desc": "Your responsibilities, teams, and success measures."},
         {"name": "Business Capture", "cmd": "capture my business", "desc": "Company overview, model, structure, constraints."},
-        {"name": "Brand Capture", "cmd": "capture my brand", "desc": "Visual identity — palette, type, logo, rules."},
+        {"name": "Brand Capture", "cmd": "capture my brand", "desc": "Your visual identity: colours, fonts, logo and rules."},
         {"name": "Objectives Capture", "cmd": "capture my objectives", "desc": "Annual priorities, milestones, and roadmap."},
-        {"name": "Stakeholder Map Capture", "cmd": "map my stakeholders", "desc": "Manager, board, peers — focus areas, comms style, hot buttons."},
+        {"name": "Stakeholder Map Capture", "cmd": "map my stakeholders", "desc": "Your manager, board and peers: what each cares about and how they like to hear it."},
     ]
 
     skills_html = ""
@@ -543,12 +558,14 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
           <div class="skill-desc">{s['desc']}</div>
         </div>"""
 
+    project_text = PROJECT_TEXT
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Amplified Setup Complete — tuitiv</title>
+<title>AI Amplified Setup Complete · tuitiv</title>
+<meta name="claude:search" content="The AI Amplified Programme setup complete page. It shows what was created, the licence and Command Centre status, what happens next, and the text to paste into the Claude project. Dark page with cards.">
 {FONTS_LINK}
 <style>
 {BRAND_CSS}
@@ -807,6 +824,8 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
     background-clip: text;
     color: transparent;
   }}
+  .paste {{ margin-top: 10px; padding: 14px 16px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #e8eaf0;
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; user-select: all; }}
 </style>
 </head>
 <body>
@@ -823,7 +842,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
         <span class="hdr-stat hdr-stat-success">Ready</span>
       </div>
     </div>
-    <p class="brand-tagline">You're all set, {first_name}. Your workspace is ready and Claude knows where to find your context. Here's what just happened, and what to do next.</p>
+    <p class="brand-tagline">You're all set, {first_name}. Your workspace is ready and Claude knows where to find everything. Here's what's in place, and what happens next.</p>
   </div>
   <div class="brand-gradient-bar"></div>
 </div>
@@ -835,7 +854,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
     <div class="done-card">
       <div class="done-card-header">
         <div class="done-icon">&#10003;</div>
-        <h3>Workspace created</h3>
+        <h3>Workspace</h3>
         <span class="status">Done</span>
       </div>
       {folder_rows}
@@ -844,7 +863,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
     <div class="done-card">
       <div class="done-card-header">
         <div class="done-icon">&#10003;</div>
-        <h3>Start file written</h3>
+        <h3>Start file, licence and Command Centre</h3>
         <span class="status">Done</span>
       </div>
       <div class="row">
@@ -852,20 +871,47 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
         <span class="row-name">AGENTS.md</span>
         <span class="row-status">{guidance_label}</span>
       </div>
+      <div class="row">
+        <span class="row-icon {terms_class}">{terms_symbol}</span>
+        <span class="row-name">Licence terms</span>
+        <span class="row-status">{terms_label}</span>
+      </div>
+      <div class="row">
+        <span class="row-icon accent">&#43;</span>
+        <span class="row-name">Command Centre</span>
+        <span class="row-status">Say "hello" to open it</span>
+      </div>
     </div>
 
   </div>
 
-  <div class="next-heading">Now you will need to:</div>
+  <div class="next-heading">Next, straight away</div>
+
+  <div class="section">
+    <div class="section-title">Your voice</div>
+    <div class="skill-row">
+      <div class="skill-row-header"><span class="skill-name">How you write and speak</span><code class="skill-cmd">"capture my voice"</code></div>
+      <div class="skill-desc">I'm starting this now. Have 10 to 15 things you've written to hand (emails, posts, a talk), or let me read your recent sent emails if your email is connected.</div>
+    </div>
+  </div>
+{hyper_html}
+
+  <div class="section">
+    <div class="section-title">Your Claude project</div>
+    <div class="skill-desc">Paste this into your Claude project's instructions, so every chat starts from your programme. Add your whole workspace folder to the project too.</div>
+    <div class="paste">{project_text}</div>
+  </div>
+
+  <div class="next-heading">When you're ready</div>
 
   <div class="section muted">
-    <div class="section-title">Capture your context</div>
+    <div class="section-title">Capture the rest of your context</div>
     {skills_html}
   </div>
 
   <div class="ready">
-    <div class="cta">Or jump in with brainstorm</div>
-    <p>No context needed — just say <code>"let's brainstorm"</code> and go.</p>
+    <div class="cta">Or jump straight in</div>
+    <p>No context needed for a brainstorm: just say <code>"let's brainstorm"</code>.</p>
   </div>
 
   <div class="footer">Set up on {today}</div>
@@ -885,13 +931,14 @@ def main():
     parser.add_argument("--folders-json", default="[]", help="JSON array of {name, status} objects")
     parser.add_argument("--guidance-status", default="created", choices=["created", "updated", "appended", "exists"])
     parser.add_argument("--spelling", default="uk", choices=["uk", "us"])
+    parser.add_argument("--terms-status", default="stamped", choices=["stamped", "exists"])
 
     args = parser.parse_args()
 
     if args.phase == "welcome":
         html = get_welcome_html(args.name)
     else:
-        html = get_complete_html(args.name, args.folders_json, args.guidance_status)
+        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status)
 
     if args.spelling == "us":
         d = datetime.now()

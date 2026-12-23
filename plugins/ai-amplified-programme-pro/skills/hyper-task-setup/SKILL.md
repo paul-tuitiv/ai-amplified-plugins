@@ -106,9 +106,17 @@ the folder must stay at `AI-Amplified-Programme/hyper-task`. `render_setup.py` r
   from the interview (`references/interview.md`) and the context files in this workspace.
 - **The app is already installed on this computer** for another programme folder (the client says so,
   or the artifact tools list a "Hyper Task" app): one app serves one folder. Ask once, with a card:
-  **"Use it for this workspace"** (the app's Settings → Choose folder… points it here; the other folder
-  keeps its files but loses the rail until it's switched back) or **"Keep it where it is"** (this
-  workspace runs Command Centre only for now; "add the rail" later). Don't publish a second app.
+  **"Keep it where it is"** (recommended; this workspace runs Command Centre only for now, "add the rail"
+  later) or **"Use it for this workspace"** (the other folder keeps its files but loses the rail until it's
+  switched back). Don't publish a second app. If they choose to use it here, give the steps in the order
+  they'll meet them (see "Telling them where things are"): open Hyper Task, then Settings…, then
+  **Choose folder…** and this workspace's `AI-Amplified-Programme`. Its folder box shows the folder the app
+  uses now (another workspace); say that in one line so it isn't read as an example.
+- **Telling them where things are.** Never send them to an icon that may not be there. Start from what
+  they can see: if the app isn't running, first "open **Hyper Task** from your Dock or Applications
+  folder (Windows: the Start menu)"; if it isn't installed, the **Install and start** steps. Only once
+  it's running: "the Hyper Task icon in the menu bar, at the top right of your Mac's screen (Windows: the
+  system tray, bottom right by the clock; it may be under the ^ arrow)".
 - Keep a visible task list so they can follow progress.
 
 ## Which mode

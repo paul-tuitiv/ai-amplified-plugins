@@ -83,14 +83,20 @@ is not showing a page. Use the first of these that this app offers, and check it
 1. **A tool that shows a file to the user** (Cowork's "present files", a "send file" tool, or similar),
    with the path form that tool accepts. Some need the path as the shell sees it, not the computer's
    path; if it refuses one form, try the other.
-2. **Attach the file to your reply,** where your messages can carry files (an attachment or outputs
-   option on the tool you reply with). If it can only attach files from its own folder, copy the page
-   there first, then attach it.
-3. **Publish it as a private page** with this app's artifact or page tools, when it has them (the pages
-   are single self-contained HTML files, so publish the file unchanged), and give the link. It stays
-   private to the client. Use this only when 1 and 2 aren't available.
+2. **Make it a private page with this app's artifact tools,** when it has them (in a Claude project,
+   including a project thread, this is the way: the page then opens right in the conversation). The
+   pages are single self-contained HTML files, so publish the file unchanged, from a copy in your own
+   working folder (these tools refuse files under `/tmp`), titled "AI Amplified Welcome" or "AI Amplified
+   Setup Complete". It stays private to the client. Show its link too, in case the app shows no card.
+3. **Attach the file to your reply,** where your messages can carry files. If it can only attach files
+   from its own folder, copy the page there first. An attached HTML file often appears only as a file
+   card, not a page, so use this only when 1 and 2 aren't available.
 4. Only if none of these exist, or each failed twice: give the file's full path as a link and say in one
    line that this app can't open the page itself.
+
+If you're running setup for someone else (for example as a thread in a project, with another Claude
+talking to the client), the page must reach the client, not you: use 2 and put the page's link in what
+you send back.
 
 Show the page in the same reply as one short line about it ("Here's what I'm setting up for you"). Don't
 stop setup because a page couldn't be shown, but don't skip trying either.
@@ -372,7 +378,7 @@ Build the folder list from 4d's report (`name` and `status` of each folder) and 
 ```bash
 python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme Setup/ai-amplified-setup-complete.html" \
   --phase complete --name "<first name>" --spelling <uk|us> \
-  --folders-json '<JSON>' --guidance-status <created|updated|exists>
+  --folders-json '<JSON>' --guidance-status <created|updated|exists> --terms-status <stamped|exists>
 ```
 
 `--guidance-status` is AGENTS.md's status from the report. Use this filename, never the welcome
