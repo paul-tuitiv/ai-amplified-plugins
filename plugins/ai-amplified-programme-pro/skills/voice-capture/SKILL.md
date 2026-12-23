@@ -58,7 +58,16 @@ If `my-stakeholders.md` is missing, say once that it pairs with the voice profil
 
 ### A1. Samples first
 
-Tell the leader what you need, in two or three lines:
+**Open by saying what this makes**, before asking for anything, in three short lines:
+
+> "This builds your voice profile, `context/my-voice.md`, which every draft I write for you follows.
+> Three steps, about 20 minutes: your writing samples, a short interview about what they show, then
+> three test drafts for you to spot. Nothing is saved to your profile until you're happy at the end."
+
+On an update (Phase B), say instead that it adds to their existing `my-voice.md` and shows each change
+before saving.
+
+Then tell the leader what you need, in two or three lines:
 
 > "Your voice profile works best from your real writing, not a description of it. Could you share
 > 10 to 15 things you've written, across the kinds of writing you do: a few emails (to your team, to
@@ -81,6 +90,10 @@ Offer the quick routes with a choice card, showing only those that apply:
 `YYYY-MM-DD-<register>-<short-name>.md` (register: `email`, `social`, `spoken`, `document`). Remove
 other people's email addresses and phone numbers; keep names only where the leader wrote them. Tell
 them the samples are kept so the profile can be checked and rebuilt.
+
+**Count before you give a number.** Never say how many samples you read, set aside or saved from
+memory: list `context/voice-samples/` after saving and give that count ("12 saved; 3 left out as you
+asked"). If you add more later, count the folder again and say the new total.
 
 ### A2. Read the samples, one register at a time
 
@@ -226,10 +239,8 @@ path as a link). Then say:
 > it, plus the lessons in your corrections file. When I get something wrong, tell me and I'll offer to
 > add a lesson, so it keeps getting closer."
 
-**Started from setup?** If this ran straight after `setup` on Pro and Hyper Task isn't set up yet (no
-`AI-Amplified-Programme/hyper-task/` folder), go on into the `hyper-task-setup` skill now, as setup's
-Step 11 says, using the rail choice in `AI-Amplified-Programme/config.json`. Otherwise, if
-`my-stakeholders.md` doesn't exist, offer `stakeholder-map-capture` next, in one line.
+**What next?** Setup no longer runs on into voice capture (0.14.4): the client starts it when they
+have time. If `my-stakeholders.md` doesn't exist, offer `stakeholder-map-capture` next, in one line.
 
 ---
 

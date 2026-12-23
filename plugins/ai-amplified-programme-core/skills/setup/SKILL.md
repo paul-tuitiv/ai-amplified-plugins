@@ -56,7 +56,7 @@ continue?":
 1. The language card (Step 1), then the welcome page goes on screen (Step 1b).
 2. The update card, when an older programme is found (Step 2), or "used AI Amplified before?" when
    nothing is found (Step 2).
-3. The rail card (Step 3, Pro).
+3. The rail card (Step 3, Pro), and on Pro with the app, the short Hyper Task setup (Step 11).
 4. The folder picker or a folder-access request, when the folder isn't connected yet.
 5. Permission prompts the app shows (folder access, the scheduled-task card in Step 10).
 6. The client's full name for the licence Terms, only if their profile doesn't give it (Step 5).
@@ -140,7 +140,7 @@ is not showing a page. Use the first of these that this app offers, and check it
 **In a Claude project, a page never opens by itself:** a published page arrives as a card the client
 must click. So when this app can draw a widget in the conversation (a "show widget" or inline HTML/SVG
 tool), first draw a **short version** of the page there, readable without opening anything: the heading,
-for the welcome page the licence note in full and the steps (happening now, straight after), for the
+for the welcome page the licence note in full and the steps (happening now, then), for the
 completion page what's in place, what's next and the project text. Use the app's theme colours, not the
 page's own. Then make the full page (2 above) and add one line: "Click the card below for the full
 page." Tested in a project thread on 23 December 2026: the widget shows at once; the page card stays closed.
@@ -457,6 +457,19 @@ the first time they say "hello".
 
 ---
 
+### Order from here (0.14.4)
+
+Setup ends at the completion page, so everything still to do comes first. After Step 6:
+
+1. **Hyper Task (Pro, only when the client chose it and there's no `hyper-task/` yet):** Step 11.
+2. **Returning on a new computer:** Step 8.
+3. **The monthly context review:** Step 10 (one card).
+4. **The completion page:** Step 7, with the project text (Step 9) on it. Then stop.
+
+Core and Command Centre only go straight from Step 6 to Step 10 and then the completion page. Setup never
+starts voice capture or asks for writing samples or emails: the completion page invites the client to
+say "capture my voice" when they have about 20 minutes.
+
 ### Step 7: Completion page
 
 Build the folder list from 4d's report (`name` and `status` of each folder) and write:
@@ -468,7 +481,10 @@ python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme S
 ```
 
 `--guidance-status` is AGENTS.md's status from the report. Use this filename, never the welcome
-page's: a reused name can show the old page. Show it (see "Showing a page").
+page's: a reused name can show the old page. Show it (see "Showing a page"); its short in-chat version
+lists what's in place and ends with "When you have about 20 minutes, say **capture my voice**: have 10 to
+15 things you've written to hand, or let me read your recent sent emails." This page is the end of
+setup: after it, give the project text (Step 9) and stop. Don't offer or start anything else.
 
 ---
 
@@ -537,25 +553,21 @@ scheduled-task tool here, tell them they can say "context review" at the start o
 
 ---
 
-### Step 11: Start with their voice, then Hyper Task
+### Step 11: Hyper Task, before the completion page (Pro)
 
-Setup ends by starting the programme, not with a list of suggestions.
+Run this before the completion page (see "Order from here"), only when the client chose the Hyper Task
+app on the form or the rail card (`rail = yes`) and there's no `hyper-task/` folder yet:
 
-1. **Voice first (everyone, new installs).** The voice profile shapes everything Claude writes for them,
-   so lead straight into it. Say in two lines what it is and why it's first, then run the
-   `voice-capture` skill from its first step (it asks for their writing samples, which gives the
-   client a natural place to stop). Don't ask "would you like to?" first; if they say "later", stop
-   and tell them "say 'capture my voice' any time".
-   Skip on an update or repair, or if `context/my-voice.md` already exists.
-2. **Then Hyper Task (Pro).** When voice capture is finished, or the client has put it off:
-   - `rail = yes`, no Hyper Task yet: go on into the `hyper-task-setup` skill (no extra question;
-     they chose the rail in Step 3).
-   - `rail = no`, no Hyper Task yet: go on into `hyper-task-setup` in its "Command Centre only" mode.
-   - Update, Hyper Task exists: run the hyper-task-setup **Update** steps; they keep the client's
-     settings and `my-customisations.md`. On an update, do this before step 3 below.
-   Hyper Task setup stays in this workspace folder (see "Stay in this workspace").
-3. **Then (everyone):** one line on what comes next: the other capture skills (role, business,
-   objectives), and on Pro, People Context ("set up people context"), best after Hyper Task.
+- Go on into the `hyper-task-setup` skill with no extra question, in its **short run from setup** (see
+  its `references/interview.md`): only what the first sweep needs. Areas, draft voice, colours and
+  times start from what the programme knows or the defaults, and can be fine-tuned on first use.
+- `rail = no` (Command Centre only): don't run hyper-task-setup now. Its first use ("set up Hyper Task",
+  or the first "hello") sets up the sweeps. Go straight on.
+- Update, Hyper Task exists: run the hyper-task-setup **Update** steps; they keep the client's settings
+  and `my-customisations.md`.
+
+Hyper Task setup stays in this workspace folder (see "Stay in this workspace"). When it's done, come
+back here for the completion page. Never go on into voice capture or any other capture skill.
 
 ---
 

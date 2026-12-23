@@ -128,10 +128,11 @@ def get_welcome_html(name="there"):
         ("Your starter context", "Your preferences (including UK or US English), a corrections list for lessons like \"don't phrase it like that\", and a place for approved examples of your work." + (" Plus your Idea Brain, for ideas in your own words." if IS_PRO else "")),
         ("Your licence and Command Centre", "The licence terms, stamped with your name, and your Command Centre: today, your tasks, people and strategy in one view. Say \"hello\" to open it."),
     ]
-    nxt = [("Your voice", "We start with how you write and speak, because it shapes everything Claude drafts for you. Have 10 to 15 things you've written to hand: emails, posts, a talk.")]
+    nxt = []
     if IS_PRO:
-        nxt.append(("Hyper Task", "Your tasks, with email and calendar checks that find what needs doing. Either the rail on the edge of your screen with the Command Centre sliding out of it, or the Command Centre in chat."))
+        nxt.append(("Hyper Task", "If you chose the app: your tasks, with email and calendar checks that find what needs doing, on a rail at the edge of your screen. A few quick questions, then it's running."))
     nxt.append(("Your Claude project", "Add the instructions I'll give you to your Claude project, so every chat starts from your programme."))
+    nxt.append(("Your voice, when you have time", "Not today. When you have about 20 minutes, say \"capture my voice\" and have 10 to 15 things you've written to hand."))
     now_steps = "".join(_step(i + 1, t, d) for i, (t, d) in enumerate(now))
     next_steps = "".join(_step(len(now) + i + 1, t, d, "muted", False) for i, (t, d) in enumerate(nxt))
     logos = _logos()
@@ -150,7 +151,7 @@ def get_welcome_html(name="there"):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Amplified Welcome · tuitiv</title>
-<meta name="claude:search" content="The AI Amplified Programme welcome page, shown while setup runs. It lists what is being set up now and what comes straight after, with the licence terms note. Dark page with numbered steps.">
+<meta name="claude:search" content="The AI Amplified Programme welcome page, shown while setup runs. It lists what is being set up now and what comes next, with the licence terms note. Dark page with numbered steps.">
 {FONTS_LINK}
 <style>
 {BRAND_CSS}
@@ -459,7 +460,7 @@ def get_welcome_html(name="there"):
 {now_steps}
   </div>
 
-  <div class="next-heading">Straight after setup</div>
+  <div class="next-heading">Then</div>
   <div class="steps">
 {next_steps}
   </div>
@@ -533,10 +534,10 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
     if IS_PRO:
         hyper_html = """
   <div class="section">
-    <div class="section-title">Then Hyper Task</div>
+    <div class="section-title">Hyper Task</div>
     <div class="skill-row">
-      <div class="skill-row-header"><span class="skill-name">Your tasks, email and calendar</span><code class="skill-cmd">"set up Hyper Task"</code></div>
-      <div class="skill-desc">I'll go on to this after your voice. It sets up your tasks and the daily email and calendar checks, with the rail app or the Command Centre in chat, whichever you chose.</div>
+      <div class="skill-row-header"><span class="skill-name">Your tasks, email and calendar</span><code class="skill-cmd">"hello"</code></div>
+      <div class="skill-desc">Say "hello" to see your tasks. With the app, it's running now; to fine-tune your areas or how drafts sound, just tell me. With Command Centre only, say "set up Hyper Task" when you want the daily email and calendar checks.</div>
     </div>
   </div>"""
     capture_skills = [
@@ -885,16 +886,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
 
   </div>
 
-  <div class="next-heading">Next, straight away</div>
-
-  <div class="section">
-    <div class="section-title">Your voice</div>
-    <div class="skill-row">
-      <div class="skill-row-header"><span class="skill-name">How you write and speak</span><code class="skill-cmd">"capture my voice"</code></div>
-      <div class="skill-desc">I'm starting this now. Have 10 to 15 things you've written to hand (emails, posts, a talk), or let me read your recent sent emails if your email is connected.</div>
-    </div>
-  </div>
-{hyper_html}
+  <div class="next-heading">Your last step today</div>
 
   <div class="section">
     <div class="section-title">Your Claude project</div>
@@ -902,7 +894,18 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
     <div class="paste">{project_text}</div>
   </div>
 
-  <div class="next-heading">When you're ready</div>
+  <div class="next-heading">When you have time</div>
+
+  <div class="section">
+    <div class="section-title">Your voice</div>
+    <div class="skill-row">
+      <div class="skill-row-header"><span class="skill-name">How you write and speak</span><code class="skill-cmd">"capture my voice"</code></div>
+      <div class="skill-desc">Start here when you have about 20 minutes: it shapes everything Claude writes for you. Have 10 to 15 things you've written to hand (emails, posts, a talk), or let me read your recent sent emails if your email is connected.</div>
+    </div>
+  </div>
+{hyper_html}
+
+  <div class="next-heading">And later</div>
 
   <div class="section muted">
     <div class="section-title">Capture the rest of your context</div>

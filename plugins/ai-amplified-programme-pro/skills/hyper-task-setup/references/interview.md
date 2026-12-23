@@ -4,6 +4,18 @@ Ask one block at a time. Use AskUserQuestion for choices and plain chat for free
 answer into `answers.json` (shape in `assets/render_setup.py`) as you go, so nothing is lost if the
 session ends. Warm, plain English; the person may never have used a connector or a scheduled task.
 
+## Short run from setup (0.14.4)
+
+When the programme's `setup` skill hands over during a new install, keep it short: the client should be
+done in a few minutes. Ask only Block 0 (computer; rail and spelling are already known), Block 1 (first
+name and time zone from the profile or calendar, confirmed in one line), Block 1b (email and calendar)
+and the **Approved senders** step, which reading mail needs. For Block 2, suggest areas from the
+programme's context files (or "Work" and "Home") in one card; skip the inbox scan. Skip Blocks 3 to 5:
+use `my-voice.md` if it exists, otherwise a plain, polite draft voice; the default sweep times and bills
+on; the brand from `brand-context.md` or the Tuitiv look. Tell them in one line: "Say 'change my Hyper
+Task areas' or 'tune my drafts' any time." Then publish, install and the sweep as usual, and hand back
+to setup for the completion page.
+
 ## Block 0. Is this for you?
 Explain in three lines:
 > Hyper Task sits on the edge of your screen, as an app you install from Claude. Three times a day Claude reads your email and
