@@ -241,7 +241,8 @@ it just won't get updates. Say so plainly.
       move the first sweep time instead (`update_trigger` on the sweep's cron) and update the answers.
    3. `delete_trigger` it, then `list_triggers` again and confirm it's gone.
    4. If it isn't listed (some tasks are kept only in the desktop app) or deleting fails, give them the
-      steps: Claude desktop app → **Scheduled** in the sidebar → **Hyper Task: morning briefing** → the
+      steps: Claude desktop app → **Scheduled** in the sidebar (not in the list? press **Show** on the
+      "hidden tasks that Claude set up in … a project …" line) → **Hyper Task: morning briefing** → the
       **⋯** menu → **Delete**. Ask them to say when it's done, and say what happens if it stays: a second
       briefing notification each morning.
    5. Move `prompts/briefing.txt` (if present) into the `_backup-<date>/` folder from step 1.
@@ -386,7 +387,8 @@ If they had a very old Hyper Task `tasks.json` without `"schema_version": 1`, co
 and tell them in one line: "Say hello any time and your Command Centre opens here in the chat."
 
 ### 5. Scheduled tasks
-Follow `references/scheduled-tasks.md` exactly, using the rendered `prompts/sweep.txt`. There is one
+Follow `references/scheduled-tasks.md` exactly, using the rendered `prompts/sweep.txt`. When you send them
+to Scheduled, say how to find the task: "In the Claude desktop app, open **Scheduled** in the sidebar. If the task isn't in the list, look for a line like "7 hidden tasks that Claude set up in Slack, a project or Claude Code" and press **Show**: tasks Claude creates in a project are often listed there." There is one
 scheduled task: the sweep, which also writes the morning briefing on its first run each day. Attach the
 `AI-Amplified-Programme` folder and verify a run on disk. The first test run of the day also writes the
 briefing, so a working setup shows the briefing notification.

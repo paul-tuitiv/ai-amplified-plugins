@@ -481,13 +481,16 @@ python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme S
   --folders-json '<JSON>' --guidance-status <created|updated|exists> --terms-status <stamped|exists> \
   [--hyper-task <running|not-started|elsewhere|cc>]   # Pro only, as Step 11 checked it
   --project <auto|set|paste> [--folder-attached]       # Step 9; work it out before this page
+  [--sweep]                                            # Pro: hyper-task-setup created the sweep task
 ```
 
 `--guidance-status` is AGENTS.md's status from the report. Use this filename, never the welcome
 page's: a reused name can show the old page. Show it (see "Showing a page"); its short in-chat version
 lists what's in place, on Pro gives Hyper Task's **true** state with the same words as the page
 (running; not started yet, with how to start it; kept on your other workspace; or Command Centre only),
-never "running" unless Step 11 saw it start, and ends with "When you have about 20 minutes, say **capture my voice**: have 10 to
+never "running" unless Step 11 saw it start, and, when the sweep was created (`--sweep`), where to
+find it: "**Scheduled** in the Claude desktop app; if it isn't listed, press **Show** on the line about
+hidden tasks that Claude set up in a project", and ends with "When you have about 20 minutes, say **capture my voice**: have 10 to
 15 things you've written to hand, or let me read your recent sent emails." This page is the end of
 setup: after it, stop (with `--project paste`, give Step 9's steps first). Don't offer or start anything else.
 
@@ -569,7 +572,9 @@ app's scheduled-task tool:
 - **Prompt:** `Run the AI Amplified context review (the context-review skill) for this workspace. Read AI-Amplified-Programme/AGENTS.md first.`
 
 The client confirms the task card; that's a permission prompt, one of setup's stops. Tell them in one
-line that a scheduled task runs only while the computer is awake with Claude open. If there's no
+line that a scheduled task runs only while the computer is awake with Claude open, and how to find it:
+"It's in **Scheduled** in the Claude desktop app. If it isn't listed, press **Show** on the line about
+hidden tasks that Claude set up in a project." If there's no
 scheduled-task tool here, tell them they can say "context review" at the start of each month.
 
 ---

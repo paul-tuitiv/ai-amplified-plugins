@@ -19,13 +19,18 @@ runs reported success but saw no folders and wrote nothing.
 So:
 1. `create_trigger` with `requires_local_device: true` and **no `folders` field**.
 2. Ask the person to open the task in the desktop app (sidebar → Scheduled), add their
-   `AI-Amplified-Programme` folder, and approve. Wait for them to say done.
+   `AI-Amplified-Programme` folder, and approve. Tell them how to find it, in these words: "In the Claude desktop app, open **Scheduled** in the sidebar. If the task isn't in the list, look for a line like "7 hidden tasks that Claude set up in Slack, a project or Claude Code" and press **Show**: tasks Claude creates in a project are often listed there."
+   The task is called **Hyper Task: sweep** (or the name you gave it). Wait for them to say done.
 3. `list_triggers` and confirm `derived_state.folders` now lists the folder.
 4. Make sure the Hyper Task app is running (the rail is on the screen edge), `fire_trigger`, wait a few minutes, then **check the run
    saved something**: a new file in `hyper-task/bridge/inbox/done/` (merged) and a fresh "inbox: merged"
    line in `app/hypertask.log`. A file left in `bridge/inbox/` means the app isn't running; one in
    `bridge/inbox/failed/` was refused (the log says why). A run that says "succeeded" proves nothing on
    its own.
+
+**Finding it later.** Whenever you send someone to Scheduled for a task this plugin made (the sweep, the
+people sweep, the monthly context review), add the same line about **Show**. It reads correctly whether
+or not the task is hidden.
 
 ## How runs save (change-file v1, from 0.12.8)
 Runs never edit the data files. Each writes one change file into `hyper-task/bridge/inbox/` and the

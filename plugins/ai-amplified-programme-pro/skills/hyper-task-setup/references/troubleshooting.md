@@ -25,7 +25,7 @@ shows each permission, the folder and whether the earlier app is still running.
 | The Command Centre panel is too big or small | It keeps the size they last dragged | Drag its left edge, bottom edge or corner; double-click a handle to reset. |
 | The alert won't go away | An open or in_progress task is still `urgent` | Mark it done on the dashboard, or use the menu "I've seen it, go back to sleep". |
 | No briefing notification | Notifications not allowed for Hyper Task or for Claude | Allow them in Settings… (permissions) and in the computer's notification settings. |
-| Two briefing notifications each morning | The old `Hyper Task: morning briefing` task (0.12.8 or older) is still there | Delete it: Claude desktop app → Scheduled → Hyper Task: morning briefing → ⋯ → Delete (or ask Claude to "update Hyper Task", which removes it). |
+| Two briefing notifications each morning | The old `Hyper Task: morning briefing` task (0.12.8 or older) is still there | Delete it: Claude desktop app → Scheduled (press **Show** on the hidden-tasks line if it isn't listed) → Hyper Task: morning briefing → ⋯ → Delete (or ask Claude to "update Hyper Task", which removes it). |
 | No briefing today | No sweep has run today yet, or every sweep today failed to save | Check the sweep's runs in Scheduled, and `bridge/inbox/failed/`. The next sweep that saves writes it. |
 | Runs work in the morning but not at night | The computer was asleep | Mac: System Settings → Energy → "Prevent automatic sleeping when the display is off". Windows: Settings → System → Power → Sleep: Never when plugged in. |
 | Phone shows "N tick(s) waiting for your computer" | The desktop app isn't running | They're applied the next time it runs. |
@@ -35,7 +35,8 @@ shows each permission, the folder and whether the earlier app is still running.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| A scheduled run says "succeeded" but no file changed | The run had no folder attached | Have the person attach the folder to the task in the desktop app (sidebar → Scheduled → task → folders) and approve. Fire it again and check file modification times. Never trust "succeeded" alone. |
+| "I can't see the sweep in Scheduled" | Tasks Claude creates in a project, Slack or Claude Code can be grouped under a line like "7 hidden tasks that Claude set up in Slack, a project or Claude Code"; or it was never created (setup stopped before Hyper Task) | Press **Show** on that line and look for **Hyper Task: sweep** (06:15, 12:15, 17:15 by default); if it's paused, turn it on. Not there either: say "check Hyper Task" and Claude recreates it (`list_triggers` first, so there's never a second sweep). |
+| A scheduled run says "succeeded" but no file changed | The run had no folder attached | Have the person attach the folder to the task in the desktop app (sidebar → Scheduled, pressing **Show** on the hidden-tasks line if it isn't listed → task → folders) and approve. Fire it again and check file modification times. Never trust "succeeded" alone. |
 | Run output says "No folders are connected to this device" | Same as above | Same as above. Re-creating the task with a `folders` field does not help. |
 | The sweep says email or calendar couldn't be read | The connector isn't connected in that session, or (from 0.12.x) the source was Apple Mail, Apple Calendar or classic Outlook | Reconnect the connector. For the old local sources, run Update: it offers to switch to a connector. |
 

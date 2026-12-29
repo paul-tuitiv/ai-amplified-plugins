@@ -474,7 +474,7 @@ def get_welcome_html(name="there"):
 
 # ---------- COMPLETE PHASE ----------
 
-def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none", project="paste", folder_attached=False):
+def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none", project="paste", folder_attached=False, sweep=False):
     first_name = name.split()[0] if name else "there"
     try:
         folders = json.loads(folders_json)
@@ -540,6 +540,10 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
     hyper_html = ""
     if hyper_text:
         label, cls, desc = hyper_text
+        if sweep:
+            desc += (" Your email and calendar checks run as the scheduled task <b>Hyper Task: sweep</b>. To find it, "
+                     "open <b>Scheduled</b> in the Claude desktop app; if it isn't listed, press <b>Show</b> on the line "
+                     "about hidden tasks that Claude set up in a project.")
         hyper_html = f"""
   <div class="section">
     <div class="section-title">Hyper Task</div>
@@ -967,6 +971,7 @@ def main():
                         help="Pro: Hyper Task's true state, as setup checked it (none: leave the section out)")
     parser.add_argument("--project", default="paste", choices=["auto", "set", "paste"],
                         help="auto: the start note works; set: setup added the project instructions; paste: show the text to paste")
+    parser.add_argument("--sweep", action="store_true", help="Pro: Hyper Task setup created the sweep task")
     parser.add_argument("--folder-attached", action="store_true", help="the workspace folder is already the project's folder")
 
     args = parser.parse_args()
@@ -974,7 +979,7 @@ def main():
     if args.phase == "welcome":
         html = get_welcome_html(args.name)
     else:
-        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task, args.project, args.folder_attached)
+        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task, args.project, args.folder_attached, args.sweep)
 
     if args.spelling == "us":
         d = datetime.now()
