@@ -18,6 +18,7 @@ Phases:
 """
 
 import argparse
+import html
 import base64
 import json
 import os
@@ -31,6 +32,16 @@ from datetime import datetime
 
 PLUGIN_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 IS_PRO = os.path.isdir(os.path.join(PLUGIN_ROOT, "skills", "hyper-task"))
+
+SCHEDULES_TEXT = "set up my AI Amplified schedules, following AI-Amplified-Programme/setup-schedules.md"
+
+
+def schedules_link(workspace_path):
+    """claude://cowork/new opens a new Cowork chat with the text filled in and the folder attached
+    (the app asks the person to confirm the folder). Both values URL-encoded; works for Mac and Windows paths."""
+    from urllib.parse import quote
+    return "claude://cowork/new?q=" + quote(SCHEDULES_TEXT, safe="") + "&folder=" + quote(workspace_path, safe="")
+
 
 PROJECT_TEXT = ("This project's folder holds my AI Amplified programme (AI-Amplified-Programme) and everything made "
                 "for me (Outputs). At the start of every conversation, read AI-Amplified-Programme/AGENTS.md and "
@@ -474,7 +485,7 @@ def get_welcome_html(name="there"):
 
 # ---------- COMPLETE PHASE ----------
 
-def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none", project="paste", folder_attached=False, sweep=False, schedules="done"):
+def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none", project="paste", folder_attached=False, sweep=False, schedules="done", workspace_path=""):
     first_name = name.split()[0] if name else "there"
     try:
         folders = json.loads(folders_json)
@@ -544,8 +555,10 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
 
   <div class="section">
     <div class="section-title">Your schedules</div>
-    <div class="skill-desc">Scheduled tasks can't reach your computer from inside a Claude project, so they're made in an ordinary chat. In the Claude desktop app, start a <b>new Cowork task that isn't in a project</b>, choose your workspace folder when it asks, and say:</div>
-    <div class="paste">set up my AI Amplified schedules, following AI-Amplified-Programme/setup-schedules.md</div>
+    <div class="skill-desc">Scheduled tasks can't reach your computer from inside a Claude project, so they're made in a chat of their own. Press the button: it opens that chat in the Claude desktop app with your folder and the message ready. Confirm the folder, then press <b>Send</b>.</div>
+    """ + (f'<p style="margin:12px 0"><a class="sched-btn" href="{html.escape(schedules_link(workspace_path))}">Set up my schedules</a></p>' if workspace_path else "") + """
+    <div class="skill-desc">If the button doesn't open Claude: start a <b>new Cowork task that isn't in a project</b>, choose your workspace folder, and say:</div>
+    <div class="paste">""" + SCHEDULES_TEXT + """</div>
     <div class="skill-desc">I'll set up your email and calendar checks and your monthly review there. You may need to pick a folder once for each in its <b>Local folder</b> setting (the checks use <code>AI-Amplified-Programme</code>, the review your whole workspace folder); then I check they work.</div>
   </div>"""
     hyper_html = ""
@@ -770,6 +783,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
   }}
   .row-status {{ font-size: 13px; color: var(--brand-text-dim); white-space: nowrap; }}
 
+  .sched-btn {{ display: inline-block; padding: 10px 20px; border-radius: 10px; background: linear-gradient(90deg,#f97316,#ec4899); color: #fff; font-weight: 600; text-decoration: none; }}
   .ht-state {{ font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }}
   .ht-accent {{ color: #4ade80; }} .ht-warn {{ color: #fbbf24; }} .ht-muted {{ color: #94a3b8; }}
   /* ----- Section divider for next-steps ----- */
@@ -974,8 +988,9 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
 
 def main():
     parser = argparse.ArgumentParser(description="Generate AI Amplified Programme welcome/setup HTML")
-    parser.add_argument("output", help="Output HTML file path")
-    parser.add_argument("--phase", choices=["welcome", "complete"], default="welcome")
+    parser.add_argument("output", nargs="?", default="", help="Output HTML file path (not needed with --phase link)")
+    parser.add_argument("--phase", choices=["welcome", "complete", "link"], default="welcome",
+                        help="link: print the schedules button's claude:// link for --workspace-path and stop")
     parser.add_argument("--name", default="there", help="User's first name")
     parser.add_argument("--folders-json", default="[]", help="JSON array of {name, status} objects")
     parser.add_argument("--guidance-status", default="created", choices=["created", "updated", "appended", "exists"])
@@ -988,14 +1003,18 @@ def main():
     parser.add_argument("--sweep", action="store_true", help="Pro: Hyper Task setup created the sweep task")
     parser.add_argument("--schedules", default="done", choices=["done", "pending"],
                         help="pending: setup ran in a project, so the schedules are made in an ordinary chat")
+    parser.add_argument("--workspace-path", default="", help="the workspace folder's full path on the client's computer, for the schedules button")
     parser.add_argument("--folder-attached", action="store_true", help="the workspace folder is already the project's folder")
 
     args = parser.parse_args()
+    if args.phase == "link":
+        print(schedules_link(args.workspace_path))
+        return
 
     if args.phase == "welcome":
         html = get_welcome_html(args.name)
     else:
-        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task, args.project, args.folder_attached, args.sweep, args.schedules)
+        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task, args.project, args.folder_attached, args.sweep, args.schedules, args.workspace_path)
 
     if args.spelling == "us":
         d = datetime.now()

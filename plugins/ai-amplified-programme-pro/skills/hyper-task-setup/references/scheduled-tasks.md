@@ -35,7 +35,9 @@ one line to send from an ordinary chat:
 > a project**, choose your workspace folder (`<workspace folder name>`) when it asks, and say:
 > **set up my AI Amplified schedules, following AI-Amplified-Programme/setup-schedules.md**
 
-Write that file first, as setup Step 10 says (the template is
+Give it as **one button** where you can (setup Step 10, "The button": a `claude://cowork/new` link
+from `welcome.py --phase link` that opens that chat with the folder and message filled in), with the
+line above as the fallback. Write the file first, as setup Step 10 says (the template is
 `<plugin-root>/skills/setup/assets/templates/setup-schedules.template.md`): it carries everything the
 other chat needs, so it works even when the plugin isn't loaded there.
 

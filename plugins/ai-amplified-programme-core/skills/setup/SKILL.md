@@ -570,10 +570,19 @@ checks what's changed and keeps your context files sharp." If yes:
 - **In a Claude project, create nothing,** even if project schedules already exist (they're the
   broken kind; never answer "already set up"). A task made in a project can't reach the computer when it
   runs. You're in one if the app shows a project, or `create_trigger` has no `requires_local_device`
-  parameter. Write the handover file, then give this one line (it covers the Hyper Task sweep too, on
-  Pro) and pass `--schedules pending` in Step 7: "**One more step, about two minutes:** in the Claude
-  desktop app, start a new Cowork task that isn't in a project, choose your workspace folder when it
-  asks, and say: **set up my AI Amplified schedules, following
+  parameter. Write the handover file, then give the client **one button** (it covers the Hyper Task
+  sweep too, on Pro), and pass `--schedules pending --workspace-path "<full path>"` in Step 7.
+
+  **The button (0.14.10).** `python3 "<plugin-root>/skills/setup/scripts/welcome.py" --phase link
+  --workspace-path "<the workspace folder's full path on their computer>"` prints a
+  `claude://cowork/new?q=…&folder=…` link (Claude's documented "open Claude desktop with a link",
+  macOS and Windows): it opens a new Cowork chat, outside any project, with the message filled in and
+  the workspace folder attached. The app asks them to confirm the folder; they then press **Send**. Show
+  it in the chat as a Markdown link, and as a button in the short completion page:
+  "**One more step:** [Set up my schedules](<link>). It opens a new chat with your folder and the message
+  ready: confirm the folder, then press **Send**." The full completion page has the same button.
+  Always add the fallback under it: "If the button doesn't open Claude: start a new Cowork task that isn't
+  in a project, choose your workspace folder, and say: **set up my AI Amplified schedules, following
   AI-Amplified-Programme/setup-schedules.md**."
 
   **The handover file** (0.14.9) lets that chat do it right even if the plugin isn't loaded there. Copy
