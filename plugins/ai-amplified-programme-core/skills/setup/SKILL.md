@@ -481,7 +481,8 @@ python3 "<plugin-root>/skills/setup/scripts/welcome.py" "<workspace>/Programme S
   --folders-json '<JSON>' --guidance-status <created|updated|exists> --terms-status <stamped|exists> \
   [--hyper-task <running|not-started|elsewhere|cc>]   # Pro only, as Step 11 checked it
   --project <auto|set|paste> [--folder-attached]       # Step 9; work it out before this page
-  [--sweep]                                            # Pro: hyper-task-setup created the sweep task
+  [--sweep]                                            # Pro: the sweep exists and a run saved
+  [--schedules pending]                                # in a project: the one line for an ordinary chat
 ```
 
 `--guidance-status` is AGENTS.md's status from the report. Use this filename, never the welcome
@@ -490,7 +491,8 @@ lists what's in place, on Pro gives Hyper Task's **true** state with the same wo
 (running; not started yet, with how to start it; kept on your other workspace; or Command Centre only),
 never "running" unless Step 11 saw it start, and, when the sweep was created (`--sweep`), where to
 find it: "**Scheduled** in the Claude desktop app; if it isn't listed, press **Show** on the line about
-hidden tasks that Claude set up in a project", and ends with "When you have about 20 minutes, say **capture my voice**: have 10 to
+hidden tasks that Claude set up in a project"; with `--schedules pending`, the one step for an ordinary
+chat ("set up my AI Amplified schedules") in place of that; and ends with "When you have about 20 minutes, say **capture my voice**: have 10 to
 15 things you've written to hand, or let me read your recent sent emails." This page is the end of
 setup: after it, stop (with `--project paste`, give Step 9's steps first). Don't offer or start anything else.
 
@@ -563,15 +565,19 @@ them the index is in `AI-Amplified-Programme/outputs/_index.md` until they move.
 ### Step 10: Offer the monthly context review
 
 Offer once: "Shall I schedule your monthly context review? First Monday of each month at 9am, it
-checks what's changed and keeps your context files sharp." If yes, create a scheduled task with this
-app's scheduled-task tool:
+checks what's changed and keeps your context files sharp." If yes, create it as hyper-task-setup's
+`references/scheduled-tasks.md` says ("Where the schedules are made"): **in a Claude project, create
+nothing** and give the one line for an ordinary chat (with the sweep, if Hyper Task needs one: one line
+covers both), and pass `--schedules pending` in Step 7. Outside a project, create it with this app's
+scheduled-task tool and check its folder:
 
 - **Name:** AI Amplified: monthly context review
 - **Schedule:** first Monday of the month, 09:00, the client's time zone
 - **Folder:** the whole workspace folder (it reads `Outputs/` as well as the programme folder)
 - **Prompt:** `Run the AI Amplified context review (the context-review skill) for this workspace. Read AI-Amplified-Programme/AGENTS.md first.`
 
-The client confirms the task card; that's a permission prompt, one of setup's stops. Tell them in one
+The client confirms the task card; that's a permission prompt, one of setup's stops. Never say a
+schedule is done until its folder is attached (and, for the sweep, a run saved). Tell them in one
 line that a scheduled task runs only while the computer is awake with Claude open, and how to find it:
 "It's in **Scheduled** in the Claude desktop app. If it isn't listed, press **Show** on the line about
 hidden tasks that Claude set up in a project." If there's no

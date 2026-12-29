@@ -16,17 +16,53 @@ the folder by the name `AI-Amplified-Programme`). Tell the person exactly that: 
 AI-Amplified-Programme, not the one above it or the one inside it". Naming the folder in `create_trigger`'s `folders` field produced tasks whose
 runs reported success but saw no folders and wrote nothing.
 
-So:
-1. `create_trigger` with `requires_local_device: true` and **no `folders` field**.
-2. Ask the person to open the task in the desktop app (sidebar → Scheduled), add their
-   `AI-Amplified-Programme` folder, and approve. Tell them how to find it, in these words: "In the Claude desktop app, open **Scheduled** in the sidebar. If the task isn't in the list, look for a line like "7 hidden tasks that Claude set up in Slack, a project or Claude Code" and press **Show**: tasks Claude creates in a project are often listed there."
-   The task is called **Hyper Task: sweep** (or the name you gave it). Wait for them to say done.
-3. `list_triggers` and confirm `derived_state.folders` now lists the folder.
-4. Make sure the Hyper Task app is running (the rail is on the screen edge), `fire_trigger`, wait a few minutes, then **check the run
-   saved something**: a new file in `hyper-task/bridge/inbox/done/` (merged) and a fresh "inbox: merged"
-   line in `app/hypertask.log`. A file left in `bridge/inbox/` means the app isn't running; one in
-   `bridge/inbox/failed/` was refused (the log says why). A run that says "succeeded" proves nothing on
-   its own.
+## Where the schedules are made (0.14.8)
+
+**Never inside a Claude project.** A scheduled task created from a project belongs to that project: each
+run starts a new project thread with no access to the computer, asks to connect it (a card the person
+must approve), and the task has no **Local folder** setting to fix that. Tested 29 December 2026, twice,
+plus Paul's own run in a fresh Cowork project. Waking the setup thread instead (so runs borrow its
+access) was tried and rejected: it depends on one thread staying open and gives the sweep that thread's
+whole folder.
+
+**How to tell where you are:** load `create_trigger` and look at its parameters. If it has
+`requires_local_device` (and usually `folders`), you're in the desktop app's own scheduler: carry on
+below. If it has neither, or anything says this is a project (the app shows one, or `create_trigger` /
+`list_triggers` mention "this project" or "a project thread"), **create nothing**. Instead give the person
+one line to send from an ordinary chat:
+
+> **One more step, about two minutes:** in the Claude desktop app, start a **new Cowork task that isn't in
+> a project**, choose your workspace folder (`<workspace folder name>`) when it asks, and say:
+> **set up my AI Amplified schedules**
+
+Record that the schedules are still to do (setup passes `--schedules pending` to the completion page).
+
+**In the ordinary chat** ("set up my AI Amplified schedules"; also when hyper-task-setup or setup runs
+there directly), make each task this plugin needs, then prove it:
+
+| Task | Prompt | Folder | Schedule |
+| --- | --- | --- | --- |
+| `Hyper Task: sweep` (Pro with Hyper Task) | `hyper-task/prompts/sweep.txt`, verbatim | `AI-Amplified-Programme` | the sweep times (below) |
+| `AI Amplified: monthly context review` (if they said yes in setup Step 10, or say yes now) | setup Step 10's prompt | the whole workspace folder (it reads `Outputs/` too) | first Monday, 09:00 |
+
+1. Before creating, `list_triggers`: if a task with that name exists, update it (`update_trigger`)
+   instead of making a second.
+2. `create_trigger` with `requires_local_device: true`. If it has a `folders` field, pass the folder
+   above; otherwise leave it out.
+3. `list_triggers` and read `derived_state.folders`. If the folder isn't listed (up to 0.12.x the
+   `folders` field produced runs that saw nothing), ask the person to add it **once** (Paul agreed this is fine, 29 December 2026); give the folder each
+   task needs, from the table: "In the Claude
+   desktop app, open **Scheduled**, open **<task name>**, and in **Local folder** choose
+   `<folder>`. If it isn't listed, press **Show** on the line about hidden tasks." Wait, then check again.
+4. **Prove it saved.** Make sure Hyper Task is running, `fire_trigger` the sweep, wait a few minutes,
+   and look for a new file in `hyper-task/bridge/inbox/done/` and a fresh "inbox: merged" line in
+   `app/hypertask.log`. If the run asked for anything (a folder or tool approval), tell the person to
+   switch the task to automatic approval in its settings and fire it again: a run that asks can't run
+   unattended. For the monthly review, don't fire it (it would run the review); check that
+   `derived_state.folders` lists the workspace folder.
+5. Only then say scheduling is done. "Succeeded" on its own proves nothing.
+
+The person can close that chat afterwards: the tasks belong to the desktop app, not to the chat.
 
 **Finding it later.** Whenever you send someone to Scheduled for a task this plugin made (the sweep, the
 people sweep, the monthly context review), add the same line about **Show**. It reads correctly whether

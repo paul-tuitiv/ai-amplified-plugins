@@ -1,7 +1,7 @@
 ---
 name: hyper-task-setup
 description: >
-  Install, update, check or reconfigure Hyper Task (AI Amplified Pro) on a Mac or Windows PC: the Hyper Task rail app (an installed Claude app with the glass rail on the screen edge and the live Command Centre that slides out of it) or Command Centre only (no app; the Command Centre opens in chat), the optional phone view, and the scheduled email and calendar sweeps. Use for "set up Hyper Task", "update Hyper Task", "check Hyper Task", "add the rail", "remove the rail", "the rail isn't showing", moving from the earlier Hyper Task app or an older Hyper Task folder into the programme, or changing its areas, voice, colours, sources or schedule.
+  Install, update, check or reconfigure Hyper Task (AI Amplified Pro) on a Mac or Windows PC: the Hyper Task rail app (an installed Claude app with the glass rail on the screen edge and the live Command Centre that slides out of it) or Command Centre only (no app; the Command Centre opens in chat), the optional phone view, and the scheduled email and calendar sweeps. Use for "set up Hyper Task", "update Hyper Task", "check Hyper Task", "add the rail", "remove the rail", "the rail isn't showing", moving from the earlier Hyper Task app or an older Hyper Task folder into the programme, or changing its areas, voice, colours, sources or schedule. Also "set up my AI Amplified schedules": the sweep and monthly review, made outside a project.
 ---
 
 # Hyper Task setup (AI Amplified Pro)
@@ -387,7 +387,9 @@ If they had a very old Hyper Task `tasks.json` without `"schema_version": 1`, co
 and tell them in one line: "Say hello any time and your Command Centre opens here in the chat."
 
 ### 5. Scheduled tasks
-Follow `references/scheduled-tasks.md` exactly, using the rendered `prompts/sweep.txt`. When you send them
+Follow `references/scheduled-tasks.md` exactly, using the rendered `prompts/sweep.txt`. **In a Claude
+project, create nothing:** give the one line for an ordinary chat ("Where the schedules are made") and
+go on. When you send them
 to Scheduled, say how to find the task: "In the Claude desktop app, open **Scheduled** in the sidebar. If the task isn't in the list, look for a line like "7 hidden tasks that Claude set up in Slack, a project or Claude Code" and press **Show**: tasks Claude creates in a project are often listed there." There is one
 scheduled task: the sweep, which also writes the morning briefing on its first run each day. Attach the
 `AI-Amplified-Programme` folder and verify a run on disk. The first test run of the day also writes the

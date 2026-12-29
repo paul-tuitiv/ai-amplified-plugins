@@ -474,7 +474,7 @@ def get_welcome_html(name="there"):
 
 # ---------- COMPLETE PHASE ----------
 
-def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none", project="paste", folder_attached=False, sweep=False):
+def get_complete_html(name="there", folders_json="[]", guidance_status="created", terms_status="stamped", hyper_task="none", project="paste", folder_attached=False, sweep=False, schedules="done"):
     first_name = name.split()[0] if name else "there"
     try:
         folders = json.loads(folders_json)
@@ -537,10 +537,23 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
         "elsewhere": ("Kept on your other workspace", "muted", "Hyper Task is already running for another workspace on this computer, and you chose to keep it there. Say \"set up Hyper Task\" if you want it for this one."),
         "cc": ("Command Centre only", "muted", "No app to install. Say \"hello\" to see your tasks. Say \"set up Hyper Task\" when you want the daily email and calendar checks, or \"add the rail\" for the app."),
     }.get(hyper_task) if IS_PRO else None
+    sched_html = ""
+    if schedules == "pending":
+        sched_html = """
+  <div class="next-heading">One more step, about two minutes</div>
+
+  <div class="section">
+    <div class="section-title">Your schedules</div>
+    <div class="skill-desc">Scheduled tasks can't reach your computer from inside a Claude project, so they're made in an ordinary chat. In the Claude desktop app, start a <b>new Cowork task that isn't in a project</b>, choose your workspace folder when it asks, and say:</div>
+    <div class="paste">set up my AI Amplified schedules</div>
+    <div class="skill-desc">I'll set up your email and calendar checks and your monthly review there. You may need to pick a folder once for each in its <b>Local folder</b> setting (the checks use <code>AI-Amplified-Programme</code>, the review your whole workspace folder); then I check they work.</div>
+  </div>"""
     hyper_html = ""
     if hyper_text:
         label, cls, desc = hyper_text
-        if sweep:
+        if schedules == "pending":
+            desc += " The daily email and calendar checks start once you've done the one step below."
+        elif sweep:
             desc += (" Your email and calendar checks run as the scheduled task <b>Hyper Task: sweep</b>. To find it, "
                      "open <b>Scheduled</b> in the Claude desktop app; if it isn't listed, press <b>Show</b> on the line "
                      "about hidden tasks that Claude set up in a project.")
@@ -924,6 +937,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
   </div>
 
 {hyper_html}
+{sched_html}
 
 {project_html}
 
@@ -972,6 +986,8 @@ def main():
     parser.add_argument("--project", default="paste", choices=["auto", "set", "paste"],
                         help="auto: the start note works; set: setup added the project instructions; paste: show the text to paste")
     parser.add_argument("--sweep", action="store_true", help="Pro: Hyper Task setup created the sweep task")
+    parser.add_argument("--schedules", default="done", choices=["done", "pending"],
+                        help="pending: setup ran in a project, so the schedules are made in an ordinary chat")
     parser.add_argument("--folder-attached", action="store_true", help="the workspace folder is already the project's folder")
 
     args = parser.parse_args()
@@ -979,7 +995,7 @@ def main():
     if args.phase == "welcome":
         html = get_welcome_html(args.name)
     else:
-        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task, args.project, args.folder_attached, args.sweep)
+        html = get_complete_html(args.name, args.folders_json, args.guidance_status, args.terms_status, args.hyper_task, args.project, args.folder_attached, args.sweep, args.schedules)
 
     if args.spelling == "us":
         d = datetime.now()
