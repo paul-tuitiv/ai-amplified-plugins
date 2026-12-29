@@ -8,7 +8,7 @@ description: >
   installing again. Use whenever the user says "set up AI Amplified", "set up my
   workspace", "install AI Amplified", "update my workspace", "update AI Amplified",
   "I've installed the new plugin", "initialise the programme", "I'm on a new computer",
-  "I've moved from ChatGPT", or asks to scaffold, upgrade or bootstrap the programme.
+  "I've moved from ChatGPT", or asks to scaffold, upgrade or bootstrap the programme. Also "set up my AI Amplified schedules", said in an ordinary chat outside a project.
   Safe to re-run: it never overwrites a context file, the client's own rules or an
   already-stamped Terms file.
 ---
@@ -565,11 +565,22 @@ them the index is in `AI-Amplified-Programme/outputs/_index.md` until they move.
 ### Step 10: Offer the monthly context review
 
 Offer once: "Shall I schedule your monthly context review? First Monday of each month at 9am, it
-checks what's changed and keeps your context files sharp." If yes, create it as hyper-task-setup's
-`references/scheduled-tasks.md` says ("Where the schedules are made"): **in a Claude project, create
-nothing** and give the one line for an ordinary chat (with the sweep, if Hyper Task needs one: one line
-covers both), and pass `--schedules pending` in Step 7. Outside a project, create it with this app's
-scheduled-task tool and check its folder:
+checks what's changed and keeps your context files sharp." If yes:
+
+- **In a Claude project, create nothing.** A task made in a project can't reach the computer when it
+  runs. You're in one if the app shows a project, or `create_trigger` has no `requires_local_device`
+  parameter. Give this one line (it covers the Hyper Task sweep too, on Pro) and pass
+  `--schedules pending` in Step 7: "**One more step, about two minutes:** in the Claude desktop app,
+  start a new Cowork task that isn't in a project, choose your workspace folder when it asks, and say
+  **set up my AI Amplified schedules**."
+- **Outside a project** (including when the client says "set up my AI Amplified schedules"): on Pro,
+  hand the sweep to hyper-task-setup (`references/scheduled-tasks.md`, "Where the schedules are made").
+  For the review, `list_triggers` first (update rather than duplicate), then `create_trigger` with
+  `requires_local_device: true` and the workspace folder in `folders` if that field exists. Check
+  `derived_state.folders`; if the folder isn't there, ask the client to pick it once: "In the Claude
+  desktop app, open **Scheduled**, open **AI Amplified: monthly context review**, and in **Local
+  folder** choose your whole workspace folder (`<name>`). If it isn't listed, press **Show** on the line
+  about hidden tasks." Check again. The task:
 
 - **Name:** AI Amplified: monthly context review
 - **Schedule:** first Monday of the month, 09:00, the client's time zone
