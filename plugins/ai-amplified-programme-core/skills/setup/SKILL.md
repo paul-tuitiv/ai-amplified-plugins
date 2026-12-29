@@ -577,11 +577,21 @@ checks what's changed and keeps your context files sharp." If yes:
   --workspace-path "<the workspace folder's full path on their computer>"` prints a
   `claude://cowork/new?q=…&folder=…` link (Claude's documented "open Claude desktop with a link",
   macOS and Windows): it opens a new Cowork chat, outside any project, with the message filled in and
-  the workspace folder attached. The app asks them to confirm the folder; they then press **Send**. Show
-  it in the chat as a Markdown link, and as a button in the short completion page:
-  "**One more step:** [Set up my schedules](<link>). It opens a new chat with your folder and the message
-  ready: confirm the folder, then press **Send**." The full completion page has the same button.
-  Always add the fallback under it: "If the button doesn't open Claude: start a new Cowork task that isn't
+  the workspace folder attached. The app asks them to confirm the folder; they then press **Send**.
+  **Only on the full completion page** (opened in their browser from the folder): a `claude://` link
+  does nothing in the Claude app's own chat, as a Markdown link or in an in-chat widget (tested in the
+  Mac app, 29 December 2026), so never put it there. In the chat and the short completion page give the
+  typed line instead, and say the full page has a button for it.
+
+  Setup's last message in the project, in these words: "**One more step, about two minutes: your
+  schedules.** In Finder (Windows: File Explorer), open your `<workspace>` folder, then `Programme Setup`,
+  and double-click **ai-amplified-setup-complete.html**. It opens in your web browser (not in Claude).
+  Press **Set up my schedules**. Claude opens a new chat: press **Continue** to let it use your folder,
+  then **Send**. Claude shows a red 'Use caution' note for any chat opened from a link; the message is
+  the one above, so it's safe to send." Then the fallback line. (Tested on a Mac, 29 December 2026: the
+  page's button opened a new Cowork chat outside the project, with the folder attached after Continue and
+  the message typed in, not sent.)
+  The typed line, everywhere: "If the button doesn't open Claude: start a new Cowork task that isn't
   in a project, choose your workspace folder, and say: **set up my AI Amplified schedules, following
   AI-Amplified-Programme/setup-schedules.md**."
 

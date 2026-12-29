@@ -555,7 +555,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
 
   <div class="section">
     <div class="section-title">Your schedules</div>
-    <div class="skill-desc">Scheduled tasks can't reach your computer from inside a Claude project, so they're made in a chat of their own. Press the button: it opens that chat in the Claude desktop app with your folder and the message ready. Confirm the folder, then press <b>Send</b>.</div>
+    <div class="skill-desc">Scheduled tasks can't reach your computer from inside a Claude project, so they're made in a chat of their own. Press the button: it opens that chat in the Claude desktop app with your folder and the message ready. Press <b>Continue</b> to let it use your folder, then <b>Send</b>. Claude shows a red \"Use caution\" note for any chat opened from a link; the message is the one below, so it's safe to send.</div>
     """ + (f'<p style="margin:12px 0"><a class="sched-btn" href="{html.escape(schedules_link(workspace_path))}">Set up my schedules</a></p>' if workspace_path else "") + """
     <div class="skill-desc">If the button doesn't open Claude: start a <b>new Cowork task that isn't in a project</b>, choose your workspace folder, and say:</div>
     <div class="paste">""" + SCHEDULES_TEXT + """</div>
