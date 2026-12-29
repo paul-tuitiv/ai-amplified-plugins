@@ -190,8 +190,10 @@ def build_sources(catalogue, P, data_exists):
 
 
 def build_workflows(P):
+    """Only the workflows that apply to this programme now (0.14.9): People update and Competitor refresh
+    appear once People or competitors are set up, so a new client isn't shown them as missing."""
     ht = os.path.join(P["hyper_task"], "prompts")
-    return [
+    rows = [
         {"name": "Hyper Task sweep", "when": "Three times a day", "on": os.path.isfile(os.path.join(ht, "sweep.txt")),
          "what": "Email and calendar into tasks, drafts and clashes, plus the people radar. Nothing is ever sent."},
         {"name": "Morning briefing", "when": "With the first sweep each morning", "on": os.path.isfile(os.path.join(ht, "sweep.txt")),
@@ -203,6 +205,7 @@ def build_workflows(P):
         {"name": "Context review", "when": "First Monday of the month", "on": _has_review(P),
          "what": "Keeps your context files current and within size, writes recent work, and tidies your outputs."},
     ]
+    return [r for r in rows if r["on"] or r["name"] not in ("People update", "Competitor refresh")]
 
 
 def _has_review(P):

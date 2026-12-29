@@ -33,20 +33,35 @@ one line to send from an ordinary chat:
 
 > **One more step, about two minutes:** in the Claude desktop app, start a **new Cowork task that isn't in
 > a project**, choose your workspace folder (`<workspace folder name>`) when it asks, and say:
-> **set up my AI Amplified schedules**
+> **set up my AI Amplified schedules, following AI-Amplified-Programme/setup-schedules.md**
+
+Write that file first, as setup Step 10 says (the template is
+`<plugin-root>/skills/setup/assets/templates/setup-schedules.template.md`): it carries everything the
+other chat needs, so it works even when the plugin isn't loaded there.
+
+This holds even when the person says "set up my AI Amplified schedules" **inside** a project and
+project schedules already exist: those are the broken kind (or a workaround that wakes one thread), so
+never answer "already set up". Give the line, and say the project ones can be paused once the new ones
+have saved.
 
 Record that the schedules are still to do (setup passes `--schedules pending` to the completion page).
 
 **In the ordinary chat** ("set up my AI Amplified schedules"; also when hyper-task-setup or setup runs
-there directly), make each task this plugin needs, then prove it:
+there directly): if `AI-Amplified-Programme/setup-schedules.md` exists, follow it. Otherwise make each
+task this plugin needs, then prove it. Say nothing about other schedules or missing context:
 
 | Task | Prompt | Folder | Schedule |
 | --- | --- | --- | --- |
 | `Hyper Task: sweep` (Pro with Hyper Task) | `hyper-task/prompts/sweep.txt`, verbatim | `AI-Amplified-Programme` | the sweep times (below) |
 | `AI Amplified: monthly context review` (if they said yes in setup Step 10, or say yes now) | setup Step 10's prompt | the whole workspace folder (it reads `Outputs/` too) | first Monday, 09:00 |
 
-1. Before creating, `list_triggers`: if a task with that name exists, update it (`update_trigger`)
-   instead of making a second.
+1. Before creating, `list_triggers`. Update a task with that name (`update_trigger`) only if it's
+   already the computer kind (it shows a bound device or `requires_local_device`, or lists the folder
+   in `derived_state.folders`). One that belongs to a project, or wakes a chat, is the broken kind:
+   **create a new one** beside it, prove it saved (step 4), then ask the person to delete the old one
+   ("In **Scheduled**, open the old **<name>** in your project, **⋯** → **Delete**"), so there aren't
+   two. A project's tasks may not show in this list at all; ask the person once whether they had
+   schedules from an earlier setup in a project.
 2. `create_trigger` with `requires_local_device: true`. If it has a `folders` field, pass the folder
    above; otherwise leave it out.
 3. `list_triggers` and read `derived_state.folders`. If the folder isn't listed (up to 0.12.x the

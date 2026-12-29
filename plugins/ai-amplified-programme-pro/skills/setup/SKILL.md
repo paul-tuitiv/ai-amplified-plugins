@@ -567,15 +567,37 @@ them the index is in `AI-Amplified-Programme/outputs/_index.md` until they move.
 Offer once: "Shall I schedule your monthly context review? First Monday of each month at 9am, it
 checks what's changed and keeps your context files sharp." If yes:
 
-- **In a Claude project, create nothing.** A task made in a project can't reach the computer when it
+- **In a Claude project, create nothing,** even if project schedules already exist (they're the
+  broken kind; never answer "already set up"). A task made in a project can't reach the computer when it
   runs. You're in one if the app shows a project, or `create_trigger` has no `requires_local_device`
-  parameter. Give this one line (it covers the Hyper Task sweep too, on Pro) and pass
-  `--schedules pending` in Step 7: "**One more step, about two minutes:** in the Claude desktop app,
-  start a new Cowork task that isn't in a project, choose your workspace folder when it asks, and say
-  **set up my AI Amplified schedules**."
-- **Outside a project** (including when the client says "set up my AI Amplified schedules"): on Pro,
+  parameter. Write the handover file, then give this one line (it covers the Hyper Task sweep too, on
+  Pro) and pass `--schedules pending` in Step 7: "**One more step, about two minutes:** in the Claude
+  desktop app, start a new Cowork task that isn't in a project, choose your workspace folder when it
+  asks, and say: **set up my AI Amplified schedules, following
+  AI-Amplified-Programme/setup-schedules.md**."
+
+  **The handover file** (0.14.9) lets that chat do it right even if the plugin isn't loaded there. Copy
+  `assets/templates/setup-schedules.template.md` to `AI-Amplified-Programme/setup-schedules.md`
+  (replace it if it exists; it's the plugin's file, not the client's) and fill in `{{DATE}}`,
+  `{{WORKSPACE}}` (the workspace folder's name), and:
+  - `{{TASKS}}`: one block per task, each with **Name**, **Folder**, **Schedule** (a `create_trigger`
+    cron with `CRON_TZ=<their time zone>`) and **Prompt**:
+    - Pro with Hyper Task: `Hyper Task: sweep`; folder `AI-Amplified-Programme`; the sweep times
+      (06:15, 12:15, 17:15 unless they chose others); prompt: "the whole of
+      `AI-Amplified-Programme/hyper-task/prompts/sweep.txt`, verbatim".
+    - If they said yes to the review: `AI Amplified: monthly context review`; folder: the whole
+      workspace folder; first Monday 09:00 (if the scheduler can't do "first Monday", every Monday, with
+      the prompt starting "If today isn't the first Monday of the month, stop."); prompt: the one below.
+  - `{{PROOF}}`: Pro with the sweep: "Make sure Hyper Task is running, `fire_trigger` the sweep, wait
+    about four minutes, then look for a new file in `AI-Amplified-Programme/hyper-task/bridge/inbox/done/`
+    and a fresh `inbox: merged` line at the end of `hyper-task/app/hypertask.log`. Not there: say what
+    you found and don't call it done." For the review only: "Don't run it. Check its folder is
+    attached."
+- **Outside a project** (including when the client says "set up my AI Amplified schedules"): if
+  `AI-Amplified-Programme/setup-schedules.md` exists, follow it; otherwise: on Pro,
   hand the sweep to hyper-task-setup (`references/scheduled-tasks.md`, "Where the schedules are made").
-  For the review, `list_triggers` first (update rather than duplicate), then `create_trigger` with
+  For the review, `list_triggers` first: update one only if it's already the computer kind; one from a
+  project is replaced, not updated (create the new one, then ask them to delete the old). Then `create_trigger` with
   `requires_local_device: true` and the workspace folder in `folders` if that field exists. Check
   `derived_state.folders`; if the folder isn't there, ask the client to pick it once: "In the Claude
   desktop app, open **Scheduled**, open **AI Amplified: monthly context review**, and in **Local

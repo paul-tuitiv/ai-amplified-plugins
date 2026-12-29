@@ -545,7 +545,7 @@ def get_complete_html(name="there", folders_json="[]", guidance_status="created"
   <div class="section">
     <div class="section-title">Your schedules</div>
     <div class="skill-desc">Scheduled tasks can't reach your computer from inside a Claude project, so they're made in an ordinary chat. In the Claude desktop app, start a <b>new Cowork task that isn't in a project</b>, choose your workspace folder when it asks, and say:</div>
-    <div class="paste">set up my AI Amplified schedules</div>
+    <div class="paste">set up my AI Amplified schedules, following AI-Amplified-Programme/setup-schedules.md</div>
     <div class="skill-desc">I'll set up your email and calendar checks and your monthly review there. You may need to pick a folder once for each in its <b>Local folder</b> setting (the checks use <code>AI-Amplified-Programme</code>, the review your whole workspace folder); then I check they work.</div>
   </div>"""
     hyper_html = ""
